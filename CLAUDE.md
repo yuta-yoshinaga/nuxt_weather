@@ -34,4 +34,3 @@
 ## 既知の負債
 
 - `package.json` の `overrides` で `@vercel/nft` 配下の `tar` を 8 系に上げ、脆弱性の報告を消している。`node-pre-gyp` は `tar` 7 までが前提で、8 では展開処理が動かないが、nft はその処理を使わない。`node-pre-gyp` が `tar` 8 に対応したら外す。
-- 初期表示では `components/List.vue` が東京の天気を取得するが、入力欄は未選択のまま。
