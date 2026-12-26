@@ -10,12 +10,15 @@
 <script setup lang="ts">
 import { defineProps, defineEmits } from 'vue'
 
-const props = defineProps<{
-  curTitle: string,
-  curPropaty: string | null,
-  callback?: Function,
-  callbackParam?: any
-}>()
+type Props = {
+  curTitle: string
+  curPropaty: string | null
+} & (
+  | { callback: (param: string) => void, callbackParam: string }
+  | { callback?: undefined, callbackParam?: string }
+)
+
+const props = defineProps<Props>()
 
 const emit = defineEmits(['clickEvent']) // Define custom event
 

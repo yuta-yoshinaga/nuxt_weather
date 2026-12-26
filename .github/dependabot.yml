@@ -18,7 +18,7 @@ updates:
   - package-ecosystem: npm
     directory: /
     target-branch: develop
-    # Nuxt 4 / Vitest 5 / ESLint 8 / TypeScript 5.9 are migrated together.
+    # Nuxt 4 / Vitest 5 / ESLint 10 / TypeScript 5.9 are migrated together.
     # Ignore routine major updates; security update PRs are unaffected.
     ignore:
       - dependency-name: "*"
