@@ -8,12 +8,11 @@
           :key="index"
           class="column"
         >
-          <PartsCommonBox
-            cur-title="予報日"
-            :cur-propaty="getCurWetherForecast(forecast)"
-            :callback="daysChange"
-            :callback-param="forecast.date"
-          />
+          <PartsCommonBox cur-title="予報日">
+            <button class="button is-link" type="button" @click="daysChange(forecast.date)">
+              {{ forecast.date }}
+            </button>
+          </PartsCommonBox>
         </div>
       </div>
     </div>
@@ -29,9 +28,5 @@ const daysChange = (date: string) => {
   setSelectedDate(date)
   setCurrentView('detail')
   // scrollTo(0, 0); // Nuxt 3 handles scroll behavior by default, or can be configured
-}
-
-const getCurWetherForecast = (forecast: any) => {
-  return `<button class="button is-link">${forecast.date}</button>`
 }
 </script>

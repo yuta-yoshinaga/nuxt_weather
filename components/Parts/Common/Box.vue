@@ -2,27 +2,35 @@
   <div class="box">
     <div class="field">
       <label class="label">{{ curTitle }}</label>
-      <div class="control" @click="clickEvent" v-html="curPropaty" />
+      <div class="control">
+        <slot>
+          <template v-if="typeof curPropaty === 'string'">
+            {{ curPropaty }}
+          </template>
+          <template v-else-if="curPropaty?.type === 'link'">
+            <a v-if="isHttpUrl(curPropaty.href)" target="_blank" rel="noopener" :href="curPropaty.href">{{ curPropaty.href }}</a>
+            <template v-else>
+              {{ curPropaty.href }}
+            </template>
+          </template>
+          <template v-else-if="curPropaty?.type === 'image'">
+            <img v-if="isHttpUrl(curPropaty.src)" :src="curPropaty.src" :alt="curPropaty.alt" :width="curPropaty.width" :height="curPropaty.height">
+            <template v-else>
+              {{ curPropaty.alt }}
+            </template>
+          </template>
+        </slot>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { defineProps, defineEmits } from 'vue'
+import type { BoxContent } from '@/types/box'
+import { isHttpUrl } from '@/utils/isHttpUrl'
 
-const props = defineProps<{
-  curTitle: string,
-  curPropaty: string | null,
-  callback?: Function,
-  callbackParam?: any
-}>()
-
-const emit = defineEmits(['clickEvent']) // Define custom event
-
-const clickEvent = () => {
-  if (props.callback) {
-    props.callback(props.callbackParam)
-  }
-  emit('clickEvent', props.callbackParam) // Emit a custom event as well
-}
+withDefaults(defineProps<{
+  curTitle: string
+  curPropaty?: BoxContent
+}>(), { curPropaty: '' })
 </script>

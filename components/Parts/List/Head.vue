@@ -12,16 +12,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useWeather } from '@/composables/useWeather'
+import type { BoxContent } from '@/types/box'
 
 const { weather } = useWeather()
 
-const getCurWetherLink = computed(() => {
-  const curWeather = weather.value
-  if (!curWeather) { return '' }
-  return `<a target="_blank" href="${curWeather.link}">${curWeather.link}</a>`
-})
-
-const elements = computed(() => {
+const elements = computed<{ title: string, propaty: BoxContent }[]>(() => {
   const curWeather = weather.value
   if (!curWeather) {
     return []
@@ -42,7 +37,7 @@ const elements = computed(() => {
     {
       title:
         'リクエストされたデータの地域に該当する気象庁 HP の天気予報のURL',
-      propaty: getCurWetherLink.value
+      propaty: curWeather.link ? { type: 'link', href: curWeather.link } : ''
     }
   ]
 })

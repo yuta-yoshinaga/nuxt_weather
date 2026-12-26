@@ -2,21 +2,24 @@ import { defineStore } from 'pinia'
 import type { WeatherData } from '@/types/weather'
 
 interface City {
-  name: string;
-  id: string;
+  name: string
+  id: string
 }
+
+const DEFAULT_PREF = '東京都'
+const DEFAULT_CITY = '130010'
 
 export const useWeatherStore = defineStore('weather', {
   state: () => ({
     // state
-    city: '130010', // Tokyo
+    city: DEFAULT_CITY, // Tokyo
     weather: null as WeatherData | null,
     error: null as Error | null,
     loading: false,
     currentView: 'list', // 'list' or 'detail'
     selectedDate: null as string | null,
-    curPref: null as string | null, // Added curPref
-    curCity: null as string | null, // Added curCity
+    curPref: DEFAULT_PREF as string | null,
+    curCity: DEFAULT_CITY as string | null,
     citys: [] as City[] // Added citys
   }),
 

@@ -23,14 +23,16 @@
 </template>
 
 <script setup lang="ts">
+import type { BoxContent } from '@/types/box'
+
 interface Element {
-  title: string;
-  propaty: string | null;
+  title: string
+  propaty: BoxContent
 }
 
 defineProps<{
-  label: string,
-  elements: Element[],
+  label: string
+  elements: Element[]
   isColums?: boolean
 }>()
 </script>

@@ -27,6 +27,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useWeather } from '@/composables/useWeather'
+import type { BoxContent } from '@/types/box'
 
 const { selectedDate, setCurrentView, getCurForecast } = useWeather()
 
@@ -40,7 +41,7 @@ const currentForecast = computed(() => {
 const currentForecastImage = computed(() => {
   if (currentForecast.value?.image) {
     const image = currentForecast.value.image
-    return `<img src="${image.url}" alt="${image.title}" width="${image.width}" height="${image.height}" />`
+    return { type: 'image', src: image.url, alt: image.title, width: image.width, height: image.height } satisfies BoxContent
   }
   return ''
 })

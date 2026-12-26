@@ -6,9 +6,9 @@
 import { computed, defineProps } from 'vue'
 
 const props = defineProps<{
-  title: string,
+  title: string
   temperature: {
-    celsius: string | null,
+    celsius: string | null
     fahrenheit: string | null
   } | null
 }>()

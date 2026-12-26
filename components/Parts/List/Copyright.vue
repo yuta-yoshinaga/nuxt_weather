@@ -22,29 +22,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useWeather } from '@/composables/useWeather'
+import type { BoxContent } from '@/types/box'
 
 const { weather } = useWeather()
 
-const getCurWetherCopyrightLink = computed(() => {
-  const copyright = weather.value?.copyright
-  if (!copyright) { return '' }
-  return `<a target="_blank" href="${copyright.link}">${copyright.link}</a>`
-})
-
-const getCurWetherCopyrightIcon = computed(() => {
-  const copyright = weather.value?.copyright
-  if (!copyright || !copyright.image) { return '' }
-  const image = copyright.image
-  return `<img src="${image.url}" alt="${image.title}" width="${image.width}" height="${image.height}" />`
-})
-
-const getCurWetherCopyrightProviderLink = computed(() => {
-  const provider = weather.value?.copyright?.provider?.[0]
-  if (!provider) { return '' }
-  return `<a target="_blank" href="${provider.link}">${provider.link}</a>`
-})
-
-const copyrightInfo = computed(() => {
+const copyrightInfo = computed<{ elements: { title: string, propaty: BoxContent }[] }>(() => {
   const curWeather = weather.value
   if (!curWeather || !curWeather.copyright) {
     return { elements: [] }
@@ -57,17 +39,25 @@ const copyrightInfo = computed(() => {
       },
       {
         title: '天気予報 API（livedoor 天気互換）の URL',
-        propaty: getCurWetherCopyrightLink.value
+        propaty: curWeather.copyright.link ? { type: 'link', href: curWeather.copyright.link } : ''
       },
       {
         title: '天気予報 API（livedoor 天気互換）のアイコン',
-        propaty: getCurWetherCopyrightIcon.value
+        propaty: curWeather.copyright.image
+          ? {
+              type: 'image',
+              src: curWeather.copyright.image.url,
+              alt: curWeather.copyright.image.title,
+              width: curWeather.copyright.image.width,
+              height: curWeather.copyright.image.height
+            }
+          : ''
       }
     ]
   }
 })
 
-const copyrightSrcInfo = computed(() => {
+const copyrightSrcInfo = computed<{ elements: { title: string, propaty: BoxContent }[] }>(() => {
   const curWeather = weather.value
   if (!curWeather || !curWeather.copyright || !curWeather.copyright.provider?.[0]) {
     return { elements: [] }
@@ -77,7 +67,7 @@ const copyrightSrcInfo = computed(() => {
     elements: [
       {
         title: 'link',
-        propaty: getCurWetherCopyrightProviderLink.value
+        propaty: provider.link ? { type: 'link', href: provider.link } : ''
       },
       {
         title: 'name',

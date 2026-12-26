@@ -4,7 +4,7 @@
 
 - Node.js 24 と npm 11 を使う。依存関係は `package-lock.json` に合わせ `npm ci` で入れる。
 - lock は npm 11 (Node 24 付属) で更新する。Dependabot も npm 11 系で lock を作り、npm 10 の `npm ci` はそれを拒否することがある。
-- Nuxt 4.7 の SPA (`ssr: false`)、Pinia 4、Vitest 5、`@nuxt/test-utils`、`vue-tsc`、ESLint 8。
+- Nuxt 4.7 の SPA (`ssr: false`)、Pinia 4、Vitest 5、`@nuxt/test-utils`、`vue-tsc`、ESLint 10。
 - `npm run dev` は開発サーバー、`npm run preview` は生成物のプレビュー、`npm run start` は本番サーバー。
 - `npm run lint`、`npm run typecheck`、`npm run test`、`npm run build` を使う。`npm run smoke` はビルド後のサーバーを起動し、トップページが 200 を返すかを確かめる。
 - Docker の起動手順は `README.md` を参照。
@@ -33,5 +33,4 @@
 
 ## 既知の負債
 
-- `components/Parts/Common/Box.vue` に `v-html` があり、外部 API 値を HTML として表示する (lint warning 1 件)。新たに `v-html` を追加しない。
-- 初期表示では `components/List.vue` が東京の天気を取得するが、入力欄は未選択のまま。
+- `package.json` の `overrides` で `@vercel/nft` 配下の `tar` を 8 系に上げ、脆弱性の報告を消している。`node-pre-gyp` は `tar` 7 までが前提で、8 では展開処理が動かないが、nft はその処理を使わない。`node-pre-gyp` が `tar` 8 に対応したら外す。

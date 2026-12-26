@@ -21,8 +21,8 @@ export interface WeatherData {
       wave: string | null
     }
     temperature: {
-      min: { celsius: string | null; fahrenheit: string | null }
-      max: { celsius: string | null; fahrenheit: string | null }
+      min: { celsius: string | null, fahrenheit: string | null }
+      max: { celsius: string | null, fahrenheit: string | null }
     }
     chanceOfRain: {
       T00_06: string
@@ -30,13 +30,13 @@ export interface WeatherData {
       T12_18: string
       T18_24: string
     }
-    image: { title: string; url: string; width: number; height: number }
+    image: { title: string, url: string, width: number, height: number }
   }>
-  location: { area: string; prefecture: string; district: string; city: string }
+  location: { area: string, prefecture: string, district: string, city: string }
   copyright: {
     title: string
     link: string
-    image: { title: string; link: string; url: string; width: number; height: number }
-    provider: Array<{ link: string; name: string; note: string }>
+    image: { title: string, link: string, url: string, width: number, height: number }
+    provider: Array<{ link: string, name: string, note: string }>
   }
 }
