@@ -1,22 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { setActivePinia, createPinia } from 'pinia'
 import { makeWeather } from '../fixtures/weather'
 import { useWeatherStore } from '@/stores/weather'
 
+const { fetchMock } = vi.hoisted(() => ({ fetchMock: vi.fn() }))
+
+mockNuxtImport('$fetch', () => fetchMock)
+
 describe('weather store', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    fetchMock.mockReset()
   })
 
   it('fetches weather with the city and base URL and updates state', async () => {
     const weather = makeWeather()
-    const fetch = vi.fn().mockResolvedValue(weather)
-    vi.stubGlobal('$fetch', fetch)
+    fetchMock.mockResolvedValue(weather)
     const store = useWeatherStore()
 
     await store.fetchWeather('130010')
 
-    expect(fetch).toHaveBeenCalledWith('/api/forecast', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/forecast', {
       baseURL: 'https://weather.tsukumijima.net',
       params: { city: '130010' }
     })
@@ -25,7 +30,7 @@ describe('weather store', () => {
   })
 
   it('sets error and clears weather after a failed request', async () => {
-    vi.stubGlobal('$fetch', vi.fn().mockRejectedValue(new Error('offline')))
+    fetchMock.mockRejectedValue(new Error('offline'))
     const store = useWeatherStore()
 
     await store.fetchWeather('130010')
@@ -37,7 +42,7 @@ describe('weather store', () => {
 
   it('is loading while the request is pending', async () => {
     let resolveRequest!: (weather: ReturnType<typeof makeWeather>) => void
-    vi.stubGlobal('$fetch', vi.fn(() => new Promise((resolve) => { resolveRequest = resolve })))
+    fetchMock.mockImplementation(() => new Promise((resolve) => { resolveRequest = resolve }))
     const store = useWeatherStore()
     const request = store.fetchWeather('130010')
 
