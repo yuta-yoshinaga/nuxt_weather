@@ -24,13 +24,13 @@
 
 <script setup lang="ts">
 interface Element {
-  title: string;
-  propaty: string | null;
+  title: string
+  propaty: string | null
 }
 
 defineProps<{
-  label: string,
-  elements: Element[],
+  label: string
+  elements: Element[]
   isColums?: boolean
 }>()
 </script>

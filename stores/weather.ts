@@ -2,8 +2,8 @@ import { defineStore } from 'pinia'
 import type { WeatherData } from '@/types/weather'
 
 interface City {
-  name: string;
-  id: string;
+  name: string
+  id: string
 }
 
 export const useWeatherStore = defineStore('weather', {

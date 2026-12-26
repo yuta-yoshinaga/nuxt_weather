@@ -1,17 +1,14 @@
 export default defineNuxtConfig({
-  // 開発ツールを有効化
-  devtools: { enabled: true },
-
-  // SPAモードの設定
-  ssr: false,
-
-  // CSS の設定
-  css: ['bulma/css/bulma.min.css', '@/assets/sass/style.scss'],
-
   // モジュールの設定
   modules: [
     '@pinia/nuxt'
   ],
+
+  // SPAモードの設定
+  ssr: false,
+
+  // 開発ツールを有効化
+  devtools: { enabled: true },
 
   // アプリケーションの head タグ設定
   app: {
@@ -27,6 +24,9 @@ export default defineNuxtConfig({
       ]
     }
   },
+
+  // CSS の設定
+  css: ['bulma/css/bulma.min.css', '@/assets/sass/style.scss'],
 
   // APIプロキシや環境変数の設定 (必要に応じて)
   runtimeConfig: {
