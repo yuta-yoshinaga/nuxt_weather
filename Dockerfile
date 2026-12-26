@@ -1,4 +1,4 @@
-FROM node:22
+FROM node:24
 
 # locale & timezone (Asia/Tokyo)
 # https://github.com/moby/moby/issues/12084
