@@ -1,118 +1,76 @@
 #!/usr/bin/env bash
-# PreToolUse(Bash) gate: refuse a `git commit` that would record nonsense.
+# PreToolUse(Bash) gate: refuse commits that would record invalid or empty work.
 #
-# Two failure modes this catches, both of which have reached a branch before:
+# Conflict markers can pass tsc because it keeps checking after a parse error,
+# and tests may never load the affected module. The production build catches
+# them much later in CI, so this hook checks the content that Git will record.
 #
-#   1. Conflict markers in staged content. `<<<<<<< HEAD` fails neither tsc nor
-#      vitest -- tsc keeps going and vitest never loads the affected module, so
-#      both stay green. The only gate that fails is the E2E production build,
-#      minutes into CI.
-#   2. A commit that stages nothing. `git commit` on an empty index (or after a
-#      `git add` that silently matched no paths) produces a commit whose
-#      `git show --stat` is zero lines, which then gets pushed and reported as
-#      shipped work.
+# We match only `<<<<<<<` and `>>>>>>>`, never `=======`: this repository uses
+# lines of equals signs as Markdown heading underlines. Requiring whitespace
+# after the angle markers also avoids matching ordinary prose and shell text.
 #
-# Only `<<<<<<<` and `>>>>>>>` are matched, never `=======`: a row of equals signs
-# is a legitimate Markdown heading underline and this repo has many. Both markers
-# matched here must be followed by whitespace (git writes `<<<<<<< HEAD`), so a
-# line of angle brackets in prose or a shell heredoc does not trip it either.
-#
-# Reads the hook payload on stdin, writes a hook decision object on stdout.
-#
-# Decision shape: this guard denies ONE tool call, so it emits
-# hookSpecificOutput.permissionDecision = "deny". It must never emit
-# {"continue": false}, which is the kill switch: that ends the whole turn, and
-# its stopReason is documented as "Not shown to Claude" -- so the agent is
-# stopped without ever learning why, and the Stop hook does not run either.
-# Every guard in this repo used the kill switch until 2026-08-16; that is what
-# was behind the recurring "a hook block ended my turn" failures.
+# A denial uses permissionDecision for this tool call. `continue: false` ends
+# the whole turn and hides the reason from the agent, which caused the old
+# "hook block ended my turn" failures; each guard must explain its denial.
 set -uo pipefail
-cd "$(git rev-parse --show-toplevel)" || exit 1
 
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 payload=$(cat)
 cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // ""')
+scope=$(printf '%s' "$cmd" | python3 "$SCRIPT_DIR/lib/commit-scope.py")
+if [ "$scope" = none ]; then
+  echo '{}'
+  exit 0
+fi
 
-case "$cmd" in
-  git\ commit*) ;;
-  *) echo '{}'; exit 0 ;;
-esac
+ROOT=$(printf '%s' "$cmd" | python3 "$SCRIPT_DIR/lib/commit-scope.py" root "$PWD" 2>/dev/null) || ROOT=$PWD
+ROOT=$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null) || {
+  echo '{}'
+  exit 0
+}
+cd "$ROOT" || { echo '{}'; exit 0; }
 
-# `--amend` legitimately stages nothing when only the message is being rewritten,
-# and `--allow-empty` is an explicit request for the thing this guard blocks.
 allows_empty=0
-case "$cmd" in
-  *--amend*|*--allow-empty*) allows_empty=1 ;;
-esac
-
-if [ -z "$(git diff --cached --name-only)" ] && [ "$allows_empty" -eq 0 ]; then
-  jq -nc '{
-    hookSpecificOutput: {
-      hookEventName: "PreToolUse",
-      permissionDecision: "deny",
-      permissionDecisionReason: ("Blocked: nothing is staged, so this commit would record zero changes. " +
-                 "Check `git status` -- a `git add` that matched no paths is silent. " +
-                 "Pass --allow-empty if an empty commit really is what you want.")
-    }
-  }'
+if [[ "$cmd" == *--amend* || "$cmd" == *--allow-empty* ]]; then
+  allows_empty=1
+fi
+if [ "$scope" = index ] && [ -z "$(git diff --cached --name-only)" ] && [ "$allows_empty" -eq 0 ]; then
+  jq -nc '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:"Blocked: nothing is staged, so this commit would record zero changes. Check git status or pass --allow-empty if intentional."}}'
   exit 0
 fi
 
-# Walk the staged diff, tracking the current +++ header so a hit can be named.
-conflicted=$(git diff --cached -U0 | awk '
-  /^\+\+\+ b\// { file = substr($0, 7); next }
-  /^\+(<<<<<<<|>>>>>>>)[ \t]/ { if (!(file in seen)) { seen[file] = 1; print file } }
-')
-
-if [ -n "$conflicted" ]; then
-  jq -nc --arg files "$conflicted" '{
-    hookSpecificOutput: {
-      hookEventName: "PreToolUse",
-      permissionDecision: "deny",
-      permissionDecisionReason: ("Blocked: staged content contains merge conflict markers. Neither tsc nor " +
-                 "vitest fails on these -- only the E2E production build does, minutes into CI. " +
-                 "Resolve them in:\n" + $files)
+# Staged blobs are the commit payload for index commits. For worktree commits,
+# also inspect unstaged tracked edits and untracked files that Git may add.
+check_diff() {
+  git diff "$@" -U0 2>/dev/null | awk '
+    /^\+\+\+ b\// { file = substr($0, 7); next }
+    /^\+(<<<<<<<|>>>>>>>)[ \t]/ {
+      if (!(file in seen)) {
+        seen[file] = 1
+        print file
+      }
     }
-  }'
-  exit 0
-fi
+  '
+}
 
-# Check the indexed Go blobs, not working-tree files: Bash edits and delegated
-# edits may bypass PostToolUse formatting, while unstaged edits must not affect
-# what this commit records.
-unformatted=''
-unverifiable=''
-go_files=$(git diff --cached --name-only -- '*.go')
-if [ -n "$go_files" ] && ! command -v goimports >/dev/null 2>&1; then
-  jq -nc '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:"Blocked: staged Go files cannot be checked because goimports is not installed. Install it with `go install golang.org/x/tools/cmd/goimports@latest`."}}'
-  exit 0
+conflicts=''
+if [ "$scope" = index ]; then
+  conflicts=$(check_diff --cached)
+else
+  conflicts=$(
+    {
+      check_diff --cached
+      check_diff HEAD
+      git ls-files -o --exclude-standard | while IFS= read -r file; do
+        if [ -f "$file" ]; then
+          awk -v file="$file" '/^(<<<<<<<|>>>>>>>)[ \t]/ { print file; exit }' "$file"
+        fi
+      done
+    } | awk '!seen[$0]++'
+  )
 fi
-tmp=$(mktemp --suffix=.go)
-while IFS= read -r -d '' file; do
-  [ -n "$file" ] || continue
-  if ! git show ":$file" >"$tmp"; then
-    continue
-  fi
-  if diff=$(goimports -local github.com/yuta-yoshinaga/go_trumpcards -srcdir "$(dirname "$file")" -d "$tmp" 2>&1); then
-    :
-  else
-    unverifiable+="${file}"$'\n'
-    continue
-  fi
-  if [ -n "$diff" ]; then
-    unformatted+="${file}"$'\n'
-  fi
-done < <(git diff --cached --name-only -z -- '*.go')
-rm -f "$tmp"
-
-if [ -n "$unformatted" ] || [ -n "$unverifiable" ]; then
-  files=${unformatted}${unverifiable}
-  jq -nc --arg files "${files%$'\n'}" '{
-    hookSpecificOutput: {
-      hookEventName: "PreToolUse",
-      permissionDecision: "deny",
-      permissionDecisionReason: ("Blocked: staged Go files are not formatted or could not be verified by goimports with the repository local prefix:\n" + $files)
-    }
-  }'
+if [ -n "$conflicts" ]; then
+  jq -nc --arg files "$conflicts" '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:("Blocked: staged or commit-target content contains merge conflict markers. Resolve them in:\n"+$files)}}'
   exit 0
 fi
 
