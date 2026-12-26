@@ -22,19 +22,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { onMounted } from 'vue'
 import { useWeather } from '@/composables/useWeather'
 
 // Composable から必要なものを全て取り出す
-const { weather, loading, error, fetchWeather } = useWeather()
-
-// フォームの入力と連携するためのリアクティブな参照
-const selectedCity = ref('130010')
+const { weather, city, loading, error, fetchWeather } = useWeather()
 
 // 初期表示時にデータを取得
 onMounted(() => {
   if (!weather.value) {
-    fetchWeather(selectedCity.value)
+    fetchWeather(city.value)
   }
 })
 </script>
