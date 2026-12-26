@@ -6,7 +6,7 @@ export default defineNuxtConfig({
   ssr: false,
 
   // CSS の設定
-  css: ['@/assets/sass/style.scss'],
+  css: ['bulma/css/bulma.min.css', '@/assets/sass/style.scss'],
 
   // モジュールの設定
   modules: [
