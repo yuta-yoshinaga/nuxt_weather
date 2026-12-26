@@ -6,7 +6,7 @@
 - lock は npm 11 (Node 24 付属) で更新する。Dependabot も npm 11 系で lock を作り、npm 10 の `npm ci` はそれを拒否することがある。
 - Nuxt 3.18 の SPA (`ssr: false`)、Pinia、Vitest 3、`@nuxt/test-utils`、`vue-tsc`、ESLint 8。
 - `npm run dev` は開発サーバー、`npm run preview` は生成物のプレビュー、`npm run start` は本番サーバー。
-- `npm run lint`、`npm run typecheck`、`npm run test`、`npm run build` を使う。
+- `npm run lint`、`npm run typecheck`、`npm run test`、`npm run build` を使う。`npm run smoke` はビルド後のサーバーを起動し、トップページが 200 を返すかを確かめる。
 - Docker の起動手順は `README.md` を参照。
 
 ## 構成
