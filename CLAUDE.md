@@ -33,4 +33,4 @@
 ## 既知の負債
 
 - `components/Parts/Common/Box.vue` に `v-html` があり、外部 API 値を HTML として表示する (lint warning 1 件)。新たに `v-html` を追加しない。
-- README は都道府県変更後に地域が未選択と記載する一方、実装は先頭の地域を自動選択する。どちらが正しいか未決定。勝手に変更しない。
+- 初期表示では `components/List.vue` が東京の天気を取得するが、入力欄は未選択のまま。
