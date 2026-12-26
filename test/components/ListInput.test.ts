@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
+import { makeWeather } from '../fixtures/weather'
 import ListInput from '@/components/Parts/List/Input.vue'
 import { useWeatherStore } from '@/stores/weather'
 
@@ -13,6 +14,7 @@ describe('ListInput', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     fetchMock.mockReset()
+    fetchMock.mockResolvedValue(makeWeather())
   })
 
   it('selects Tokyo by default and enables fetching', async () => {
@@ -79,5 +81,20 @@ describe('ListInput', () => {
     await wrapper.vm.$nextTick()
 
     expect(wrapper.get('button').attributes('disabled')).toBeDefined()
+  })
+
+  it('fetches the selected region when 取得 is pressed', async () => {
+    const wrapper = mount(ListInput)
+    const store = useWeatherStore()
+
+    await wrapper.get('.column:nth-child(1) select').setValue('大阪府')
+    await wrapper.get('.column:nth-child(2) select').setValue('270000')
+    await wrapper.get('button').trigger('click')
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/forecast', {
+      baseURL: 'https://weather.tsukumijima.net',
+      params: { city: '270000' }
+    })
+    expect(store.city).toBe('270000')
   })
 })

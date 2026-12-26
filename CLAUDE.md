@@ -20,7 +20,7 @@
 
 - 変更前に失敗する試験を追加し、実装後に通す TDD で進める。実装変更には同じ変更で単体試験を追加・更新する。
 - 天気 fixture は `test/fixtures/weather.ts` の `makeWeather` を使う。
-- 分岐カバレッジ 80% 以上を目標にする。
+- 分岐カバレッジは 80% 以上を保つ。`npm run coverage` で測り、CI の test ジョブは下回ると失敗する。
 - コミット前に lint、typecheck、test、build を実行する。差分に応じて該当する対象試験も実行する。
 
 ## Git と hooks
