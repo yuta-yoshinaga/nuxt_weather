@@ -51,9 +51,11 @@ git read-tree --empty
 printf 'const x = 1\n' > x.ts
 git add x.ts
 run pass npm_success 'git commit -m x'
+run pass dynamic_cd_success 'cd "$PWD" && git commit -am x'
 FAIL_NPM=lint
 export FAIL_NPM
 run block npm_failure 'git commit -m x'
+run block dynamic_cd_failure 'cd "$PWD" && git commit -am x'
 unset FAIL_NPM
 
 # Same repository through cd and git -C must run npm at the resolved root.

@@ -12,10 +12,7 @@ if [ "$scope" = none ]; then
   exit 0
 fi
 
-ROOT=$(printf '%s' "$cmd" | python3 "$SCRIPT_DIR/lib/commit-scope.py" root "$PWD" 2>/dev/null) || {
-  echo '{}'
-  exit 0
-}
+ROOT=$(printf '%s' "$cmd" | python3 "$SCRIPT_DIR/lib/commit-scope.py" root "$PWD" 2>/dev/null) || ROOT=$PWD
 ROOT=$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null) || {
   echo '{}'
   exit 0

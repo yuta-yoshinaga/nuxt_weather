@@ -35,6 +35,21 @@ run none grep 'grep git commit file'
 run none heredoc $'cat <<EOF\ngit commit\nEOF'
 run none commit_tree 'git commit-tree HEAD^{tree}'
 run index commit 'git commit -m x'
+run worktree blank_line $'git add a\n\ngit commit -m x'
+run worktree and_newline $'git add a &&\ngit commit -m x'
+run index semicolon_newline $'git status;\ngit commit -m x'
+run index paren_adjacent 'foo;(git commit -m x)'
+run none mentioned_after_blank $'echo a\n\necho git commit'
+run index quoted_parens 'git commit -m "()"'
+run index quoted_semicolon 'git commit -m ";"'
+run index escaped_quote "echo don\\'t; git commit -m x"
+run index after_comment $'ls # note\ngit commit -m x'
+run index comment_apostrophe $'# don\'t panic\ngit commit -m x'
+run worktree line_continuation $'git add a && \\\n  git commit -m x'
+run none quoted_separator_word 'echo ";" git commit -m x'
+run none commented_commit '# git commit -m x'
+run index hash_in_message 'git commit -m "fix #12; done"'
+run index joined_bang 'git status;! git commit -m x'
 run index git_c 'git -C dir commit -m x'
 run index git_config 'git -c key=value commit -m x'
 run index env 'VAR=x git commit -m x'
@@ -67,6 +82,9 @@ bulk_run bulk update_dot 'git add -u .'
 bulk_run bulk checkout_dot 'git checkout .'
 bulk_run bulk checkout_paths 'git checkout main -- .'
 bulk_run safe add_child 'git add ./foo'
+bulk_run bulk newline_add_all $'ls\n\ngit add -A'
+bulk_run bulk comment_add_all $'ls # all\ngit add -A'
+bulk_run safe newline_add_child $'ls\n\ngit add ./foo'
 bulk_run safe update_path 'git add -u path/file'
 bulk_run safe checkout_path 'git checkout main -- file'
 
@@ -83,5 +101,10 @@ ops=$(printf '%s' 'bash -c "cd nested && git commit -m x"' | python3 "$P" dir)
 [ "$ops" = '[["cd", "nested"]]' ] && echo '  ok directory operations recurse one shell level' || { echo "  FAIL nested directory operations: $ops"; fail=1; }
 ops=$(printf '%s' 'cd "$TARGET" && git commit -m x' | python3 "$P" dir)
 [ "$ops" = null ] && echo '  ok dynamic directory falls back' || { echo "  FAIL dynamic directory: $ops"; fail=1; }
+root=$(mktemp -d)
+git init -q "$root/other"
+resolved=$(printf '%s' "cd '$root/other' &&"$'\n'"git commit -m x" | python3 "$P" root / 2>/dev/null)
+[ "$resolved" = "$(git -C "$root/other" rev-parse --show-toplevel)" ] && echo '  ok root resolves cd target across combined separator' || { echo "  FAIL root target: $resolved"; fail=1; }
+rm -rf "$root"
 [ "$fail" -eq 0 ] || exit 1
 echo "commit-scope: $n cases"

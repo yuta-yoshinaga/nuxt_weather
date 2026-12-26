@@ -35,14 +35,57 @@ def strip_heredocs(source):
     return "".join(kept)
 
 
+PUNCTUATION = "|;&\n(){}!"
+PROTECTED = {char: chr(0xE000 + i) for i, char in enumerate(PUNCTUATION)}
+RESTORE = {value: key for key, value in PROTECTED.items()}
+
+
 def tokenize(source):
-    lexer = shlex.shlex(strip_heredocs(source), posix=True, punctuation_chars="|;&\n(){}!")
+    """Split into words, keeping quoted punctuation distinct from shell syntax.
+
+    shlex drops quotes and lets a comment swallow its newline, so quoted or
+    escaped punctuation is masked and comments are removed beforehand.
+    commands() unmasks each word after it has decided where segments end.
+    """
+    chars = []
+    quote = None
+    escaped = False
+    comment = False
+    for char in strip_heredocs(source):
+        if comment:
+            if char != "\n":
+                continue
+            comment = False
+        if escaped:
+            escaped = False
+            if char == "\n":
+                chars.pop()  # line continuation: the shell removes both
+            else:
+                chars.append(PROTECTED.get(char, char))
+            continue
+        if char == "\\" and quote != "'":
+            escaped = True
+            chars.append(char)
+            continue
+        if quote is None and char == "#" and (not chars or chars[-1] in " \t\n;&|()"):
+            comment = True
+            continue
+        if char in ("'", '"') and quote in (None, char):
+            quote = None if quote else char
+            chars.append(char)
+            continue
+        chars.append(PROTECTED.get(char, char) if quote else char)
+    lexer = shlex.shlex("".join(chars), posix=True, punctuation_chars=PUNCTUATION)
+    lexer.commenters = ""
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
     return list(lexer)
 
 
-SEPARATORS = {";", "&&", "||", "|", "&", "\n", "(", ")", "{", "}"}
+def is_separator(token):
+    return token != "!" and bool(token) and set(token) <= set(PUNCTUATION)
+
+
 PREFIX = {"sudo", "env", "time", "exec", "nohup", "command", "then", "do", "else", "if", "while", "!"}
 VALUE_GIT_OPTS = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env"}
 
@@ -51,7 +94,7 @@ def commands(tokens):
     """Yield (segment tokens, executable position) for shell command positions."""
     segment = []
     for token in tokens + [";"]:
-        if token in SEPARATORS:
+        if is_separator(token):
             if segment:
                 start = 0
                 while start < len(segment):
@@ -66,7 +109,7 @@ def commands(tokens):
                         continue
                     if word.startswith((">", "<")) or re.match(r"^\d+(?:>>?|<)", word):
                         start += 1
-                        if start < len(segment) and not segment[start] in SEPARATORS:
+                        if start < len(segment):
                             start += 1
                         continue
                     break
@@ -74,7 +117,7 @@ def commands(tokens):
                     yield segment, start
             segment = []
         else:
-            segment.append(token)
+            segment.append("".join(RESTORE.get(char, char) for char in token))
 
 
 def git_call(segment, start):
