@@ -8,7 +8,9 @@ module.exports = {
     '@nuxtjs/eslint-config-typescript',
     'plugin:vue/vue3-recommended'
   ],
+  ignorePatterns: ['.nuxt', '.output', 'dist', 'coverage'],
   rules: {
-    // 必要に応じてルールを追加
+    // Parts は Nuxt の自動 import でパスが接頭辞になり、pages/layouts は単語 1 つが規約。
+    'vue/multi-word-component-names': 'off'
   }
 }

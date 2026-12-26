@@ -4,15 +4,15 @@
       <label class="label">都道府県天気予報の予報日毎の配列</label>
       <div class="control columns">
         <div
-          class="column"
           v-for="(forecast, index) in weather?.forecasts"
           :key="index"
+          class="column"
         >
           <PartsCommonBox
-            curTitle="予報日"
-            :curPropaty="getCurWetherForecast(forecast)"
+            cur-title="予報日"
+            :cur-propaty="getCurWetherForecast(forecast)"
             :callback="daysChange"
-            :callbackParam="forecast.date"
+            :callback-param="forecast.date"
           />
         </div>
       </div>

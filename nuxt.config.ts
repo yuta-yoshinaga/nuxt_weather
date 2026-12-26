@@ -10,7 +10,7 @@ export default defineNuxtConfig({
 
   // モジュールの設定
   modules: [
-    '@pinia/nuxt',
+    '@pinia/nuxt'
   ],
 
   // アプリケーションの head タグ設定
@@ -20,7 +20,7 @@ export default defineNuxtConfig({
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { hid: 'description', name: 'description', content: 'Nuxt.js Weather App' }
+        { name: 'description', content: 'Nuxt.js Weather App' }
       ],
       link: [
         { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' }

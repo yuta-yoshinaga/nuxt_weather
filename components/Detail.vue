@@ -1,22 +1,26 @@
 <template>
   <div>
-    <button class="button is-link" @click="prev()">戻る</button>
+    <button class="button is-link" @click="prev()">
+      戻る
+    </button>
     <PartsDetailHead />
     <PartsDetailWeather />
     <PartsDetailTemperature
       title="最高気温"
-      :temperature="currentForecast?.temperature.max"
+      :temperature="currentForecast?.temperature.max ?? null"
     />
     <PartsDetailTemperature
       title="最低気温"
-      :temperature="currentForecast?.temperature.min"
+      :temperature="currentForecast?.temperature.min ?? null"
     />
     <PartsDetailChanceOfRain />
     <PartsCommonBox
-      curTitle="天気アイコン"
-      :curPropaty="currentForecastImage"
+      cur-title="天気アイコン"
+      :cur-propaty="currentForecastImage"
     />
-    <button class="button is-link" @click="prev()">戻る</button>
+    <button class="button is-link" @click="prev()">
+      戻る
+    </button>
   </div>
 </template>
 
@@ -24,7 +28,7 @@
 import { computed } from 'vue'
 import { useWeather } from '@/composables/useWeather'
 
-const { weather, selectedDate, setCurrentView, getCurForecast } = useWeather()
+const { selectedDate, setCurrentView, getCurForecast } = useWeather()
 
 const currentForecast = computed(() => {
   if (selectedDate.value) {
