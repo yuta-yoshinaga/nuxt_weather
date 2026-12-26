@@ -3,6 +3,7 @@
 ## 環境とコマンド
 
 - Node.js 22 と npm を使う。依存関係は `package-lock.json` に合わせ `npm ci` で入れる。
+- 依存を変えたら `npx npm@10 install --package-lock-only` で lock を整える。新しい npm だけで作った lock は、Node 22 付属の npm 10 の `npm ci` (CI と Docker) が拒否することがある。
 - Nuxt 3.18 の SPA (`ssr: false`)、Pinia、Vitest 3、`@nuxt/test-utils`、`vue-tsc`、ESLint 8。
 - `npm run dev` は開発サーバー、`npm run preview` は生成物のプレビュー、`npm run start` は本番サーバー。
 - `npm run lint`、`npm run typecheck`、`npm run test`、`npm run build` を使う。
