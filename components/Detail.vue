@@ -7,11 +7,11 @@
     <PartsDetailWeather />
     <PartsDetailTemperature
       title="最高気温"
-      :temperature="currentForecast?.temperature.max"
+      :temperature="currentForecast?.temperature.max ?? null"
     />
     <PartsDetailTemperature
       title="最低気温"
-      :temperature="currentForecast?.temperature.min"
+      :temperature="currentForecast?.temperature.min ?? null"
     />
     <PartsDetailChanceOfRain />
     <PartsCommonBox
@@ -28,7 +28,7 @@
 import { computed } from 'vue'
 import { useWeather } from '@/composables/useWeather'
 
-const { weather, selectedDate, setCurrentView, getCurForecast } = useWeather()
+const { selectedDate, setCurrentView, getCurForecast } = useWeather()
 
 const currentForecast = computed(() => {
   if (selectedDate.value) {

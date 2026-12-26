@@ -1,10 +1,5 @@
 import { defineStore } from 'pinia'
-
-// APIレスポンスの型定義 (必要に応じて詳細化)
-interface WeatherData {
-  // ... APIのレスポンスに応じた型を定義
-  forecasts: Array<any>; // Added based on getter usage
-}
+import type { WeatherData } from '@/types/weather'
 
 interface City {
   name: string;
@@ -16,7 +11,7 @@ export const useWeatherStore = defineStore('weather', {
     // state
     city: '130010', // Tokyo
     weather: null as WeatherData | null,
-    error: null as any,
+    error: null as Error | null,
     loading: false,
     currentView: 'list', // 'list' or 'detail'
     selectedDate: null as string | null,
@@ -48,7 +43,7 @@ export const useWeatherStore = defineStore('weather', {
         this.weather = data
         this.city = cityCode
       } catch (e) {
-        this.error = e
+        this.error = e instanceof Error ? e : new Error(String(e))
         this.weather = null
       } finally {
         this.loading = false

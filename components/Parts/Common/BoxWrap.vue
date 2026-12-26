@@ -23,14 +23,12 @@
 </template>
 
 <script setup lang="ts">
-import { defineProps } from 'vue'
-
 interface Element {
   title: string;
-  propaty: string;
+  propaty: string | null;
 }
 
-const props = defineProps<{
+defineProps<{
   label: string,
   elements: Element[],
   isColums?: boolean

@@ -375,7 +375,3 @@ export const INFO_TBL = {
     }
   ]
 }
-
-export default (context, inject) => {
-  inject('INFO_TBL', INFO_TBL)
-}

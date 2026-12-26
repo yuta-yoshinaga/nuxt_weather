@@ -8,12 +8,15 @@ import { computed, defineProps } from 'vue'
 const props = defineProps<{
   title: string,
   temperature: {
-    celsius: string,
-    fahrenheit: string
-  }
+    celsius: string | null,
+    fahrenheit: string | null
+  } | null
 }>()
 
 const elements = computed(() => {
+  if (!props.temperature) {
+    return []
+  }
   return [
     {
       title: '摂氏 (°C)',

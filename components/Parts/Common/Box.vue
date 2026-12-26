@@ -12,7 +12,7 @@ import { defineProps, defineEmits } from 'vue'
 
 const props = defineProps<{
   curTitle: string,
-  curPropaty: string,
+  curPropaty: string | null,
   callback?: Function,
   callbackParam?: any
 }>()

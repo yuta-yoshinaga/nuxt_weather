@@ -35,7 +35,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useWeather } from '@/composables/useWeather'
 import { INFO_TBL } from '@/utils/consts'
 
