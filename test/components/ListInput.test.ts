@@ -1,13 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import ListInput from '@/components/Parts/List/Input.vue'
 import { useWeatherStore } from '@/stores/weather'
 
+const { fetchMock } = vi.hoisted(() => ({ fetchMock: vi.fn() }))
+
+mockNuxtImport('$fetch', () => fetchMock)
+
 describe('ListInput', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    vi.stubGlobal('$fetch', vi.fn())
+    fetchMock.mockReset()
   })
 
   it('disables fetching when no city is selected', async () => {
@@ -22,7 +27,8 @@ describe('ListInput', () => {
   it('replaces the cities and clears the selection when the prefecture changes', async () => {
     const wrapper = mount(ListInput)
     const store = useWeatherStore()
-    const [prefSelect, citySelect] = wrapper.findAll('select')
+    const prefSelect = wrapper.get('.column:nth-child(1) select')
+    const citySelect = wrapper.get('.column:nth-child(2) select')
     const cityNames = () => citySelect.findAll('option').map(option => option.text())
 
     await prefSelect.setValue('大阪府')
