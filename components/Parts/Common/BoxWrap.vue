@@ -2,20 +2,20 @@
   <div class="box">
     <div class="field">
       <label class="label">{{ label }}</label>
-      <div class="control columns" v-if="isColums">
-        <div class="column" v-for="(element, index) in elements" :key="index">
+      <div v-if="isColums" class="control columns">
+        <div v-for="(element, index) in elements" :key="index" class="column">
           <PartsCommonBox
-            :curTitle="element.title"
-            :curPropaty="element.propaty"
+            :cur-title="element.title"
+            :cur-propaty="element.propaty"
           />
         </div>
       </div>
-      <div class="control" v-else>
+      <div v-else class="control">
         <PartsCommonBox
           v-for="(element, index) in elements"
           :key="index"
-          :curTitle="element.title"
-          :curPropaty="element.propaty"
+          :cur-title="element.title"
+          :cur-propaty="element.propaty"
         />
       </div>
     </div>

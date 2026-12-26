@@ -1,10 +1,16 @@
 <template>
   <div>
-    <h1 class="title">天気予報</h1>
+    <h1 class="title">
+      天気予報
+    </h1>
     <PartsListInput />
     <PartsListError />
-    <div v-if="loading">Loading...</div>
-    <div v-if="error">{{ error.message }}</div>
+    <div v-if="loading">
+      Loading...
+    </div>
+    <div v-if="error">
+      {{ error.message }}
+    </div>
     <div v-if="weather">
       <PartsListHead />
       <PartsListDescription />

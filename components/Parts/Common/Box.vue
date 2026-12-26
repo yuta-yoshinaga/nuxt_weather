@@ -2,7 +2,7 @@
   <div class="box">
     <div class="field">
       <label class="label">{{ curTitle }}</label>
-      <div class="control" v-html="curPropaty" @click="clickEvent"></div>
+      <div class="control" @click="clickEvent" v-html="curPropaty" />
     </div>
   </div>
 </template>

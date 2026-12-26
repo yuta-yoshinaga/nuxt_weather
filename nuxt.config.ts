@@ -10,7 +10,7 @@ export default defineNuxtConfig({
 
   // モジュールの設定
   modules: [
-    '@pinia/nuxt',
+    '@pinia/nuxt'
   ],
 
   // アプリケーションの head タグ設定

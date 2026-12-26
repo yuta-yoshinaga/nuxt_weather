@@ -17,8 +17,8 @@
           <select v-model="curCity">
             <option
               v-for="(city, index) in filteredCitys"
-              :value="city.id"
               :key="index"
+              :value="city.id"
             >
               {{ city.name }}
             </option>
@@ -26,7 +26,7 @@
         </div>
       </div>
       <div class="column">
-        <button :class="btnClass" @click="getWeather" :disabled="canSendBtn">
+        <button :class="btnClass" :disabled="canSendBtn" @click="getWeather">
           取得
         </button>
       </div>
@@ -43,22 +43,22 @@ const { loading, curPref, curCity, citys, setCurPref, setCurCity, setCitys, fetc
 
 // Initialize curPref and curCity from store or default
 if (!curPref.value && INFO_TBL.prefs.length > 0) {
-  setCurPref(INFO_TBL.prefs[0].name);
+  setCurPref(INFO_TBL.prefs[0].name)
 }
 if (!curCity.value && citys.value.length > 0) {
-  setCurCity(citys.value[0].id);
+  setCurCity(citys.value[0].id)
 }
 
 const btnClass = computed(() => {
   return {
     button: true,
-    "is-primary": true,
-    "is-loading": loading.value,
+    'is-primary': true,
+    'is-loading': loading.value
   }
 })
 
 const canSendBtn = computed(() => {
-  return curPref.value && curCity.value && !loading.value ? false : true
+  return !(curPref.value && curCity.value && !loading.value)
 })
 
 const filteredCitys = computed(() => {

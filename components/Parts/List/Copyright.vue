@@ -6,13 +6,13 @@
         <PartsCommonBox
           v-for="(element, index) in copyrightInfo.elements"
           :key="index"
-          :curTitle="element.title"
-          :curPropaty="element.propaty"
+          :cur-title="element.title"
+          :cur-propaty="element.propaty"
         />
         <PartsCommonBoxWrap
           label="天気予報 API（livedoor天気互換）で使用している気象データの配信元（気象庁）"
           :elements="copyrightSrcInfo.elements"
-          :isColums="true"
+          :is-colums="true"
         />
       </div>
     </div>
@@ -27,20 +27,20 @@ const { weather } = useWeather()
 
 const getCurWetherCopyrightLink = computed(() => {
   const copyright = weather.value?.copyright
-  if (!copyright) return ''
+  if (!copyright) { return '' }
   return `<a target="_blank" href="${copyright.link}">${copyright.link}</a>`
 })
 
 const getCurWetherCopyrightIcon = computed(() => {
   const copyright = weather.value?.copyright
-  if (!copyright || !copyright.image) return ''
+  if (!copyright || !copyright.image) { return '' }
   const image = copyright.image
   return `<img src="${image.url}" alt="${image.title}" width="${image.width}" height="${image.height}" />`
 })
 
 const getCurWetherCopyrightProviderLink = computed(() => {
   const provider = weather.value?.copyright?.provider?.[0]
-  if (!provider) return ''
+  if (!provider) { return '' }
   return `<a target="_blank" href="${provider.link}">${provider.link}</a>`
 })
 
@@ -52,18 +52,18 @@ const copyrightInfo = computed(() => {
   return {
     elements: [
       {
-        title: "コピーライトの文言",
-        propaty: curWeather.copyright.title,
+        title: 'コピーライトの文言',
+        propaty: curWeather.copyright.title
       },
       {
-        title: "天気予報 API（livedoor 天気互換）の URL",
-        propaty: getCurWetherCopyrightLink.value,
+        title: '天気予報 API（livedoor 天気互換）の URL',
+        propaty: getCurWetherCopyrightLink.value
       },
       {
-        title: "天気予報 API（livedoor 天気互換）のアイコン",
-        propaty: getCurWetherCopyrightIcon.value,
-      },
-    ],
+        title: '天気予報 API（livedoor 天気互換）のアイコン',
+        propaty: getCurWetherCopyrightIcon.value
+      }
+    ]
   }
 })
 
@@ -76,18 +76,18 @@ const copyrightSrcInfo = computed(() => {
   return {
     elements: [
       {
-        title: "link",
-        propaty: getCurWetherCopyrightProviderLink.value,
+        title: 'link',
+        propaty: getCurWetherCopyrightProviderLink.value
       },
       {
-        title: "name",
-        propaty: provider.name,
+        title: 'name',
+        propaty: provider.name
       },
       {
-        title: "note",
-        propaty: provider.note,
-      },
-    ],
+        title: 'note',
+        propaty: provider.note
+      }
+    ]
   }
 })
 </script>

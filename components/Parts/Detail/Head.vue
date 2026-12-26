@@ -3,8 +3,8 @@
     <PartsCommonBox
       v-for="(element, index) in elements"
       :key="index"
-      :curTitle="element.title"
-      :curPropaty="element.propaty"
+      :cur-title="element.title"
+      :cur-propaty="element.propaty"
     />
   </div>
 </template>
@@ -29,17 +29,17 @@ const elements = computed(() => {
   }
   return [
     {
-      title: "予報日",
-      propaty: forecast.date,
+      title: '予報日',
+      propaty: forecast.date
     },
     {
-      title: "予報日（今日・明日・明後日のいずれか）",
-      propaty: forecast.dateLabel,
+      title: '予報日（今日・明日・明後日のいずれか）',
+      propaty: forecast.dateLabel
     },
     {
-      title: "天気（晴れ、曇り、雨など）",
-      propaty: forecast.telop,
-    },
+      title: '天気（晴れ、曇り、雨など）',
+      propaty: forecast.telop
+    }
   ]
 })
 </script>

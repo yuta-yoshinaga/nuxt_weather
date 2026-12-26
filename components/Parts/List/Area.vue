@@ -2,7 +2,7 @@
   <PartsCommonBoxWrap
     label="予報を発表した地域を定義"
     :elements="elements"
-    :isColums="true"
+    :is-colums="true"
   />
 </template>
 
@@ -19,21 +19,21 @@ const elements = computed(() => {
   }
   return [
     {
-      title: "地方名",
-      propaty: curWeather.location.area,
+      title: '地方名',
+      propaty: curWeather.location.area
     },
     {
-      title: "都道府県名",
-      propaty: curWeather.location.prefecture,
+      title: '都道府県名',
+      propaty: curWeather.location.prefecture
     },
     {
-      title: "一次細分区域名",
-      propaty: curWeather.location.district,
+      title: '一次細分区域名',
+      propaty: curWeather.location.district
     },
     {
-      title: "地域名（気象観測所名）",
-      propaty: curWeather.location.city,
-    },
+      title: '地域名（気象観測所名）',
+      propaty: curWeather.location.city
+    }
   ]
 })
 </script>

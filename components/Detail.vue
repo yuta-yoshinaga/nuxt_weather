@@ -1,6 +1,8 @@
 <template>
   <div>
-    <button class="button is-link" @click="prev()">戻る</button>
+    <button class="button is-link" @click="prev()">
+      戻る
+    </button>
     <PartsDetailHead />
     <PartsDetailWeather />
     <PartsDetailTemperature
@@ -13,10 +15,12 @@
     />
     <PartsDetailChanceOfRain />
     <PartsCommonBox
-      curTitle="天気アイコン"
-      :curPropaty="currentForecastImage"
+      cur-title="天気アイコン"
+      :cur-propaty="currentForecastImage"
     />
-    <button class="button is-link" @click="prev()">戻る</button>
+    <button class="button is-link" @click="prev()">
+      戻る
+    </button>
   </div>
 </template>
 
