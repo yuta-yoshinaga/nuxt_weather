@@ -42,6 +42,6 @@ export default createConfigForNuxt({
     // Parts は Nuxt の自動 import でパスが接頭辞になり、pages/layouts は単語 1 つが規約。
     'vue/multi-word-component-names': 'off',
     'vue/max-attributes-per-line': ['warn', { singleline: 5 }],
-    'vue/no-v-html': 'warn'
+    'vue/no-v-html': 'error'
   }
 })

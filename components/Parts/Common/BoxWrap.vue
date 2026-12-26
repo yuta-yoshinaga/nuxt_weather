@@ -23,9 +23,11 @@
 </template>
 
 <script setup lang="ts">
+import type { BoxContent } from '@/types/box'
+
 interface Element {
   title: string
-  propaty: string | null
+  propaty: BoxContent
 }
 
 defineProps<{
