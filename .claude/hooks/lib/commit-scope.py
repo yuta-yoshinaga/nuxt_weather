@@ -137,6 +137,23 @@ def git_call(segment, start):
     return None
 
 
+def short_options(arg):
+    """Read a short option cluster as git does: (has -a, value is the next word).
+
+    In `-am msg` the value follows; in `-mmsg` it is the rest of the cluster.
+    """
+    if arg.startswith("--"):
+        return False, False
+    for i, char in enumerate(arg[1:], start=1):
+        if char == "a":
+            return True, False
+        if char in "mFcCt":
+            return False, i == len(arg) - 1
+        if char in "Su":
+            break  # optional value, always attached
+    return False, False
+
+
 def scope(source, depth=0):
     try:
         tokens = tokenize(source)
@@ -154,8 +171,6 @@ def scope(source, depth=0):
         if sub != "commit":
             continue
         if prior_add:
-            return "worktree"
-        if any(a in ("-a", "--all") or (a.startswith("-") and not a.startswith("--") and "a" in a[1:]) for a in args):
             return "worktree"
         if "--" in args and args[args.index("--") + 1 :]:
             return "worktree"
@@ -177,11 +192,13 @@ def scope(source, depth=0):
             if any(arg.startswith(opt + "=") for opt in ("--message", "--file", "--author", "--date", "--cleanup", "--trailer", "--fixup", "--squash", "--template")):
                 i += 1
                 continue
+            if arg == "--all":
+                return "worktree"
             if arg.startswith("-"):
-                if "m" in arg[1:] and len(arg) > 2 and i + 1 < len(args):
-                    i += 2
-                else:
-                    i += 1
+                stages_all, takes_next = short_options(arg)
+                if stages_all:
+                    return "worktree"
+                i += 2 if takes_next else 1
                 continue
             pathspec = True
             i += 1
