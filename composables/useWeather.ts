@@ -1,5 +1,5 @@
-import { useWeatherStore } from '@/stores/weather'
 import { storeToRefs } from 'pinia'
+import { useWeatherStore } from '@/stores/weather'
 
 export const useWeather = () => {
   const store = useWeatherStore()
@@ -19,13 +19,13 @@ export const useWeather = () => {
 
   // Adapting from mixin.js
   const getCurWeather = () => {
-    return weather.value;
-  };
+    return weather.value
+  }
 
   // This needs to be called with a date, as currentDate is not in the store
   const getCurForecast = (date: string) => {
-    return store.getForecastByDate(date);
-  };
+    return store.getForecastByDate(date)
+  }
 
   return {
     // コンポーネントで使う state, getters, actions, ヘルパーを返す
@@ -47,6 +47,6 @@ export const useWeather = () => {
     setCitys,
     getDay,
     getCurWeather,
-    getCurForecast,
+    getCurForecast
   }
 }
