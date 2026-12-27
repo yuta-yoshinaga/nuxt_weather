@@ -13,11 +13,12 @@ export default defineNuxtConfig({
   // アプリケーションの head タグ設定
   app: {
     head: {
-      title: 'Weather App',
+      htmlAttrs: { lang: 'ja' },
+      title: '天気予報',
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'description', content: 'Nuxt.js Weather App' }
+        { name: 'description', content: '都道府県と地域を選んで天気予報を確認できます。' }
       ],
       link: [
         { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' }

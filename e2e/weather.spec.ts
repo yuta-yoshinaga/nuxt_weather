@@ -17,6 +17,25 @@ test('初期表示で東京の天気を取得する', async ({ page }) => {
   await expect.poll(() => apiRequests.length).toBe(1)
 })
 
+for (const width of [375, 1100]) {
+  test(`幅 ${width}px で一覧も詳細も横にはみ出さない`, async ({ page }) => {
+    const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    const boxOverflow = () => page.locator('.box, .box a').evaluateAll(elements =>
+      Math.max(...elements.map(element => element.getBoundingClientRect().right - window.innerWidth)))
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/')
+    // 天気が出る前に測ると、はみ出す要素がまだ無く、必ず通ってしまう。
+    await expect(page.getByRole('link', { name: /area_code=130000/ })).toBeVisible()
+    expect(await overflow()).toBeLessThanOrEqual(0)
+    expect(await boxOverflow()).toBeLessThanOrEqual(0)
+
+    await page.getByRole('button', { name: '2026-12-26' }).click()
+    await expect(page.getByText('天気アイコン')).toBeVisible()
+    expect(await overflow()).toBeLessThanOrEqual(0)
+    expect(await boxOverflow()).toBeLessThanOrEqual(0)
+  })
+}
+
 test('都道府県を変えて大阪の天気を取得する', async ({ page }) => {
   await page.goto('/')
   await page.locator('select').nth(0).selectOption({ label: '大阪府' })
@@ -53,10 +72,38 @@ test('一覧の外部リンクと著作権画像を表示する', async ({ page 
   await expect(page.getByAltText('Weather')).toHaveAttribute('src', 'https://example.test/logo.png')
 })
 
-test('API エラーを表示して読み込み状態を終える', async ({ page }) => {
-  await page.route('**/api/forecast*', route => route.fulfill({ status: 500, body: 'server error' }))
+test('取得に失敗すると案内を 1 回だけ表示し、成功すると消える', async ({ page }) => {
+  // $fetch は 500 を受けると 1 回再試行するので、回数ではなく切り替えで失敗させる。
+  let failing = true
+  await page.route('**/api/forecast*', route => failing
+    ? route.fulfill({ status: 500, headers: { 'access-control-allow-origin': '*' }, body: 'server error' })
+    : route.fallback())
   await page.goto('/')
 
-  await expect(page.locator('.message.is-danger')).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(1)
+  await expect(page.getByText('天気を取得できませんでした。時間をおいて、もう一度お試しください。')).toHaveCount(1)
+  await expect(page.getByText(/tsukumijima|\[GET\]|500/)).toHaveCount(0)
   await expect(page.getByText('Loading...')).toHaveCount(0)
+
+  failing = false
+  await page.getByRole('button', { name: '取得' }).click()
+  await expect(page.getByText('130010の天気')).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('概況文の段落を改行し先頭に空行を出さない', async ({ page }) => {
+  await page.goto('/')
+  const text = await page.getByText(/1段落目です/).innerText()
+  expect(text).toContain('\n')
+  expect(text.startsWith('\n')).toBe(false)
+  await expect(page.getByText(/1段落目です/)).toHaveCSS('white-space', 'pre-line')
+})
+
+test('ページ属性と選択欄の名前を設定する', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ja')
+  await expect(page).toHaveTitle('天気予報')
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', '都道府県と地域を選んで天気予報を確認できます。')
+  await expect(page.getByLabel('都道府県', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('地域', { exact: true })).toBeVisible()
 })

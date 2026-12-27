@@ -5,7 +5,7 @@
       <div class="control">
         <slot>
           <template v-if="typeof curPropaty === 'string'">
-            {{ curPropaty }}
+            <span class="box-text">{{ curPropaty }}</span>
           </template>
           <template v-else-if="curPropaty?.type === 'link'">
             <a v-if="isHttpUrl(curPropaty.href)" target="_blank" rel="noopener" :href="curPropaty.href">{{ curPropaty.href }}</a>
