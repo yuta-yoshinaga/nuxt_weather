@@ -2,6 +2,7 @@
 // 出典: 気象庁ホームページ (https://www.jma.go.jp/bosai/amedas/const/amedastable.json と
 // https://www.jma.go.jp/bosai/forecast/const/forecast_area.json) を加工して作成 (2026-12-27)。
 // 各予報区域の観測所のうち、地域名と同じ名前のものを選んでいる。
+/** 地域 ID ごとの代表観測所の緯度・経度です。 */
 export const CITY_LOCATIONS: Record<string, readonly [latitude: number, longitude: number]> = {
   '011000': [45.415, 141.678], // 稚内
   '012010': [43.757, 142.372], // 旭川
