@@ -1,0 +1,5 @@
+{
+  "extends": "./.nuxt/tsconfig.json",
+  "include": ["./.nuxt/nuxt.d.ts", "./utils/**/*.ts", "./composables/**/*.ts", "./stores/**/*.ts", "./types/**/*.ts"],
+  "exclude": []
+}

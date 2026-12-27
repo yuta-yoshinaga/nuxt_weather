@@ -22,6 +22,8 @@ disable-model-invocation: true
 
 途中で止まったら原因を直して同じコマンドをもう一度実行します。状態は毎回読み直すので、続きから進みます。`merge` が済んだ後に失敗したら `verify` だけをやり直します。
 
+`develop` のドキュメント公開 (`Docs`) が失敗しても `merge` は止まります。`gh run rerun <実行の番号> --failed` でやり直し、通ってから `merge` を実行します。
+
 ## 守ること
 
 - `develop` から `master` への PR は `release.sh merge` だけで取り込み、`gh pr merge` を直接打たない。普段の `develop` への PR には当てはまらない。
