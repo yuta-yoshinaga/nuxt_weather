@@ -7,13 +7,14 @@
 - Nuxt 4.7 の SPA (`ssr: false`)、Pinia 4、Vitest 5、`@nuxt/test-utils`、`vue-tsc`、ESLint 10。
 - `npm run dev` は開発サーバー、`npm run preview` は生成物のプレビュー、`npm run start` は本番サーバー。
 - `npm run lint`、`npm run typecheck`、`npm run test`、`npm run build` を使う。`npm run smoke` はビルド後のサーバーを起動し、トップページが 200 を返すかを確かめる。
+- `npm run e2e` は静的生成後に Playwright のブラウザ試験を実行する。初回は `npx playwright install --only-shell chromium` でブラウザを入れる。
 - Docker の起動手順は `README.md` を参照。
 
 ## 構成
 
 - `pages/index.vue` が Pinia の `stores/weather.ts` にある表示状態を使い、`components/List.vue` と `components/Detail.vue` を切り替える。
 - `composables/useWeather.ts` はコンポーネント共通処理、`types/weather.ts` は天気型、`utils/consts.ts` は定数。
-- `components/Parts/` は画面別の小さな部品、`assets/sass/` は Sass、`test/` は Vitest。
+- `components/Parts/` は画面別の小さな部品、`assets/sass/` は Sass、`test/` は Vitest、`e2e/` は Playwright。
 - 天気 API は `https://weather.tsukumijima.net`（livedoor 天気互換、`nuxt.config.ts` の `runtimeConfig` で指定）。取得は store で `$fetch` を使う。試験では `mockNuxtImport` で `$fetch` を差し替えて外部通信を防ぐ。Nuxt 4 の自動 import は読み込み時に固定されるため、`vi.stubGlobal` は効かない。
 
 ## 試験方針

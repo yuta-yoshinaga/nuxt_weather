@@ -22,3 +22,5 @@ dist
 .claude/settings.local.json
 .claude/worktrees/
 coverage
+test-results
+playwright-report
