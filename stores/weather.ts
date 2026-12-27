@@ -1,11 +1,6 @@
 import { defineStore } from 'pinia'
 import type { WeatherData } from '@/types/weather'
 
-interface City {
-  name: string
-  id: string
-}
-
 const DEFAULT_PREF = '東京都'
 const DEFAULT_CITY = '130010'
 
@@ -17,8 +12,7 @@ export const useWeatherStore = defineStore('weather', {
     error: null as Error | null,
     loading: false,
     curPref: DEFAULT_PREF as string | null,
-    curCity: DEFAULT_CITY as string | null,
-    citys: [] as City[] // Added citys
+    curCity: DEFAULT_CITY as string | null
   }),
 
   getters: {
@@ -55,16 +49,8 @@ export const useWeatherStore = defineStore('weather', {
       this.city = cityCode
     },
 
-    setCurPref (pref: string) { // Added setCurPref action
-      this.curPref = pref
-    },
-
-    setCurCity (city: string | null) { // Added setCurCity action
+    setCurCity (city: string | null) {
       this.curCity = city
-    },
-
-    setCitys (citys: City[]) { // Added setCitys action
-      this.citys = citys
     }
   }
 })
