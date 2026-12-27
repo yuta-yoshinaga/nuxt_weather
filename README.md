@@ -42,6 +42,7 @@ npm run dev
 ### Deploy
 - 静的配信の本番: https://nuxt-weather-static.onrender.com/ (`master`)
 - 静的配信の開発: https://nuxt-weather-static-dev.onrender.com/ (`develop`)
+- API ドキュメント: https://yuta-yoshinaga.github.io/nuxt_weather/ (`develop`)
 
 ## Contribution
 1. Fork it

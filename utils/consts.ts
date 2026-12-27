@@ -1,4 +1,24 @@
-export const INFO_TBL = {
+/** 天気予報 API の地域一覧に使う地域名と ID です。 */
+export type CityEntry = {
+  /** 地域名。 */
+  name: string
+  /** 天気予報 API の地域 ID。 */
+  id: string
+}
+
+/** 都道府県名と、その都道府県に属する地域一覧です。 */
+export type PrefectureEntry = {
+  /** 都道府県名。 */
+  name: string
+  /** 都道府県内の地域一覧。 */
+  citys: CityEntry[]
+}
+
+/** 都道府県別の天気予報対象地域一覧です。 */
+export const INFO_TBL: {
+  /** 都道府県ごとの地域一覧。 */
+  prefs: PrefectureEntry[]
+} = {
   prefs: [
     {
       name: '北海道',
