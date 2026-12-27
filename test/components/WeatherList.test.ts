@@ -137,9 +137,11 @@ describe('weather screens', () => {
   })
 
   it('renders all forecast details and returns to the list', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
     const store = useWeatherStore()
     store.weather = makeWeather()
-    const wrapper = await mountSuspended(Detail, { route: '/?date=2026-12-26' })
+    const wrapper = await mountSuspended(Detail, { global: { plugins: [pinia] }, route: '/?date=2026-12-26' })
 
     expect(wrapper.findAll('label:not([for])')).toHaveLength(0)
     expect(wrapper.get('h2').text()).toBe('今日 12月26日(土)')
