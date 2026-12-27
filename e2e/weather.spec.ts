@@ -240,6 +240,8 @@ test('画面切替後に見出しと直前の日付の詳細ボタンへフォ�
   await expect(page.getByRole('button', { name: '12月27日(日)の詳細' })).toBeFocused()
   await page.goto('/')
   await page.getByRole('button', { name: '2026-12-26' }).click()
+  // 履歴に詳細が積まれる前に戻ると、前のページの読み直しになる。
+  await expect(page.getByRole('heading', { level: 1, name: '東京都 東京の天気' })).toBeFocused()
   await page.goBack()
   await expect(page.getByRole('button', { name: '12月26日(土)の詳細' })).toBeFocused()
   await expect(page.locator('label:not([for])')).toHaveCount(0)
