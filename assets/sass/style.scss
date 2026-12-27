@@ -2,12 +2,19 @@
   display: none;
 }
 
-.box .control {
+.box-text {
+  white-space: pre-line;
   overflow-wrap: anywhere;
 }
 
-.box-text {
-  white-space: pre-line;
+.overview .box-text {
+  max-width: 40em;
+  line-height: 1.75;
+}
+
+.overview-time {
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
 }
 
 .is-stale {
