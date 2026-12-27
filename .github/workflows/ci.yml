@@ -27,7 +27,7 @@ jobs:
         run: |
           set -o pipefail
           shopt -s nullglob
-          tests=(.claude/hooks/*.test.sh)
+          tests=(.claude/hooks/*.test.sh .claude/skills/*/scripts/*.test.sh)
           if ((${#tests[@]} == 0)); then
             echo 'No hook tests found' | tee hook-tests.log
             exit 1
