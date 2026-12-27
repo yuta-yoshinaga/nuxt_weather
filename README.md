@@ -11,12 +11,16 @@ Nuxt.jsで作成した天気予報取得アプリ
 - 外部API呼び出しに失敗した場合はエラーメッセージを画面に表示させる。
 - 取得ボタンで取得に成功した地域をブラウザに保存し、次回の初期表示に利用する。
 - 地域と日付を URL で共有できる。
+- 現在地から近い地域を選べる。位置情報はブラウザの中だけで使い、保存も送信もしない。
 
 ## Notes
 [tsukumijima](https://github.com/tsukumijima)さんの[天気予報 API（livedoor 天気互換）](https://weather.tsukumijima.net/)を利用させていただきました。
 2020年夏に突然サービスが終了してしまった「livedoor 天気」というサービスの互換APIを提供してくださっています。
 この記事をお読みの方で、この記事に沿って動作確認アプリケーションを開発される方は事前に必ず、上記ページの注意事項を良く確認してから本記事の内容に沿って実装をするようにしてください。
+
 ※[tsukumijima](https://github.com/tsukumijima)さん 便利なAPIを無料で公開していただき誠にありがとうございます。
+
+地域の位置は、気象庁ホームページの[地域気象観測所の表](https://www.jma.go.jp/bosai/amedas/const/amedastable.json)と[予報区域の表](https://www.jma.go.jp/bosai/forecast/const/forecast_area.json)を加工して作成しました。
 
 ## Usage
 ### Install

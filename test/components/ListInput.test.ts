@@ -16,6 +16,7 @@ describe('ListInput', () => {
     localStorage.clear()
     fetchMock.mockReset()
     fetchMock.mockResolvedValue(makeWeather())
+    Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition: () => {} } })
   })
 
   it('selects Tokyo by default and enables fetching', async () => {
@@ -108,5 +109,60 @@ describe('ListInput', () => {
     await wrapper.get('button').trigger('click')
     await vi.waitFor(() => expect(useWeatherStore().loading).toBe(false))
     expect(localStorage.getItem('nuxt-weather:city')).toBeNull()
+  })
+
+  it('shows current location status and clears it when the selection changes without fetching', async () => {
+    const wrapper = mount(ListInput)
+    const locationButton = wrapper.get('button.button.ml-2')
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: { getCurrentPosition: (success: PositionCallback) => success({ coords: { latitude: 34.35, longitude: 134.05, accuracy: 1, altitude: null, altitudeAccuracy: null, heading: null, speed: null, toJSON: () => ({}) }, timestamp: 0, toJSON: () => ({}) }) }
+    })
+    await locationButton.trigger('click')
+    expect(wrapper.get('[role="status"]').text()).toContain('香川県 高松')
+    expect(fetchMock).not.toHaveBeenCalled()
+    await wrapper.get('#pref-select').setValue('大阪府')
+    expect(wrapper.find('[role="status"]').exists()).toBe(false)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(fetchMock).not.toHaveBeenCalled()
+    await wrapper.get('#city-select').setValue('270000')
+    await wrapper.get('button.button.is-primary').trigger('click')
+    expect(wrapper.find('[role="status"]').exists()).toBe(false)
+    expect(fetchMock).toHaveBeenCalledOnce()
+  })
+
+  it('disables current location selection while locating or fetching weather', async () => {
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: { getCurrentPosition: () => {} }
+    })
+    const wrapper = mount(ListInput)
+    const locationButton = wrapper.get('button.button.ml-2')
+    await locationButton.trigger('click')
+    expect(locationButton.attributes('disabled')).toBeDefined()
+    expect(locationButton.classes()).toContain('is-loading')
+
+    const store = useWeatherStore()
+    store.curPref = '香川県'
+    store.setCurCity('370000')
+    store.loading = true
+    await wrapper.vm.$nextTick()
+    expect(locationButton.attributes('disabled')).toBeDefined()
+  })
+
+  it('ignores a location result after fetching is pressed', async () => {
+    let succeed: ((position: GeolocationPosition) => void) | undefined
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: { getCurrentPosition: (success: (position: GeolocationPosition) => void) => { succeed = success } }
+    })
+    const wrapper = mount(ListInput)
+    await wrapper.get('button.button.ml-2').trigger('click')
+    await wrapper.get('button.button.is-primary').trigger('click')
+    succeed?.({ coords: { latitude: 34.35, longitude: 134.05, accuracy: 1, altitude: null, altitudeAccuracy: null, heading: null, speed: null, toJSON: () => ({}) }, timestamp: 0, toJSON: () => ({}) })
+
+    expect(useWeatherStore().curCity).toBe('130010')
+    expect(wrapper.find('[role="status"]').exists()).toBe(false)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
 })

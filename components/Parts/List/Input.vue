@@ -29,6 +29,12 @@
         <button :class="btnClass" :disabled="canSendBtn" @click="getWeather">
           取得
         </button>
+        <button type="button" class="button ml-2" :class="{ 'is-loading': locating }" :disabled="locating || loading" @click="locate">
+          現在地から選ぶ
+        </button>
+        <p v-if="message" class="mt-2" :role="isError ? 'alert' : 'status'">
+          {{ message }}
+        </p>
       </div>
     </div>
   </div>
@@ -39,8 +45,10 @@ import { computed } from 'vue'
 import { useWeather } from '@/composables/useWeather'
 import { INFO_TBL } from '@/utils/consts'
 import { findCity, saveCity } from '@/utils/city'
+import { useCurrentLocation } from '@/composables/useCurrentLocation'
 
 const { loading, curPref, curCity, weatherCity, setCurCity, fetchWeather, selectCity } = useWeather()
+const { locating, message, isError, locate, cancel } = useCurrentLocation()
 
 const btnClass = computed(() => {
   return {
@@ -60,10 +68,12 @@ const filteredCitys = computed(() => {
 })
 
 const prefChange = () => {
+  cancel()
   setCurCity(null)
 }
 
 const getWeather = async () => {
+  cancel()
   if (curCity.value) {
     const selected = findCity(curCity.value)
     if (!selected) { return }

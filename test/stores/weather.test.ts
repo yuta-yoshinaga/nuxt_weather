@@ -72,4 +72,17 @@ describe('weather store', () => {
     expect(store.curCity).toBe('370000')
     expect(store.curPref).toBe('香川県')
   })
+
+  it('chooses a current location without changing the displayed weather region', () => {
+    const store = useWeatherStore()
+    store.city = '130010'
+    store.weatherCity = '130010'
+
+    store.chooseCity({ id: '370000', pref: '香川県' })
+
+    expect(store.curCity).toBe('370000')
+    expect(store.curPref).toBe('香川県')
+    expect(store.city).toBe('130010')
+    expect(store.weatherCity).toBe('130010')
+  })
 })
