@@ -1,6 +1,6 @@
 <template>
   <section class="summary">
-    <h2 class="title is-4 mt-5">
+    <h2 ref="heading" tabindex="-1" class="title is-4 mt-5">
       {{ weather?.location.prefecture }} {{ weather?.location.city }}の天気
     </h2>
     <div class="columns is-multiline">
@@ -32,6 +32,7 @@
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue'
 import { useWeather } from '@/composables/useWeather'
 import { displayValue, formatForecastDate } from '@/utils/formatForecast'
 import { isHttpUrl } from '@/utils/isHttpUrl'
@@ -45,4 +46,7 @@ const periods: Array<{ label: string, key: ChanceKey }> = [
   { label: '18-24時', key: 'T18_24' }
 ]
 const displayTemperature = (value: string | null) => value === null || value === '' ? displayValue(value) : `${value}℃`
+const heading = ref<HTMLHeadingElement | null>(null)
+const focusHeading = () => heading.value?.focus()
+defineExpose({ focusHeading })
 </script>

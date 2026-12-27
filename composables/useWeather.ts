@@ -1,6 +1,7 @@
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useWeatherStore } from '@/stores/weather'
+import { findCity, saveCity } from '@/utils/city'
 
 export const useWeather = () => {
   const store = useWeatherStore()
@@ -15,6 +16,15 @@ export const useWeather = () => {
   const currentView = computed<'list' | 'detail'>(() => selectedDate.value ? 'detail' : 'list')
 
   const { fetchWeather, setCurCity, selectCity, chooseCity } = store
+  const loadCity = async (id: string): Promise<boolean> => {
+    const selected = findCity(id)
+    if (!selected) { return false }
+    selectCity(selected)
+    await fetchWeather(selected.id)
+    if (weatherCity.value !== selected.id) { return false }
+    saveCity(selected.id)
+    return true
+  }
   const openDetail = (date: string) => navigateTo({ query: { ...(weatherCity.value ? { city: weatherCity.value } : {}), date } })
   const openList = () => navigateTo({ query: weatherCity.value ? { city: weatherCity.value } : {} })
 
@@ -35,6 +45,7 @@ export const useWeather = () => {
     curPref,
     curCity,
     fetchWeather,
+    loadCity,
     openDetail,
     openList,
     setCurCity,

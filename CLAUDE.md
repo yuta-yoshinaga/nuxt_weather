@@ -13,6 +13,7 @@
 ## 構成
 
 - `pages/index.vue` が URL の `?city=` と `?date=` を天気取得状態に合わせて補正し、`components/List.vue` と `components/Detail.vue` を切り替える。
+- `stores/` は天気と登録した地域の状態・操作を管理する。
 - `composables/useWeather.ts` はコンポーネント共通処理、`types/weather.ts` は天気型、`utils/consts.ts` は定数。
 - `components/Parts/` は画面別の小さな部品、`assets/sass/` は Sass、`test/` は Vitest、`e2e/` は Playwright。
 - 天気 API は `https://weather.tsukumijima.net`（livedoor 天気互換、`nuxt.config.ts` の `runtimeConfig` で指定）。取得は store で `$fetch` を使う。試験では `mockNuxtImport` で `$fetch` を差し替えて外部通信を防ぐ。Nuxt 4 の自動 import は読み込み時に固定されるため、`vi.stubGlobal` は効かない。

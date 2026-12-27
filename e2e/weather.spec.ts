@@ -519,3 +519,79 @@ for (const colorScheme of ['light', 'dark'] as const) {
     })
   })
 }
+
+test.describe('登録した地域', () => {
+  test.use({ viewport: { width: 375, height: 800 } })
+
+  test('登録した地域に切り替え、再読込後も残り、解除できる', async ({ page }) => {
+    const apiRequests: string[] = []
+    page.on('request', (request) => {
+      if (request.url().includes('/api/forecast')) { apiRequests.push(request.url()) }
+    })
+    const rows = page.locator('.favorites li')
+    await page.goto('/')
+    await page.getByRole('button', { name: '東京都 東京を登録' }).click()
+    await expect(rows).toHaveCount(1)
+    await page.locator('select').nth(0).selectOption('香川県')
+    await page.locator('select').nth(1).selectOption('370000')
+    await page.getByRole('button', { name: '取得', exact: true }).click()
+    await page.getByRole('button', { name: '香川県 高松を登録' }).click()
+    await expect(rows).toHaveCount(2)
+
+    await page.getByRole('button', { name: '東京都 東京', exact: true }).click()
+    await expect(page).toHaveURL(/\?city=130010$/)
+    await expect(page.getByText('130010の天気')).toBeVisible()
+    await expect(page.locator('select').nth(1)).toHaveValue('130010')
+    const heading = page.locator('.summary h2')
+    await expect(heading).toBeFocused()
+    await expect(heading).toBeInViewport()
+
+    const beforeReload = apiRequests.length
+    await page.reload()
+    await expect(rows).toHaveCount(2)
+    await expect(page.getByText('130010の天気')).toBeVisible()
+    expect(apiRequests).toHaveLength(beforeReload + 1)
+
+    await page.getByRole('button', { name: '香川県 高松の登録を解除' }).click()
+    await expect(rows).toHaveCount(1)
+    await page.reload()
+    await expect(rows).toHaveText([/東京都 東京/])
+  })
+
+  test('取得中は切り替えボタンを押せない', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: '東京都 東京を登録' }).click()
+    const switchButton = page.getByRole('button', { name: '東京都 東京', exact: true })
+    await expect(switchButton).toBeEnabled()
+    let release = () => {}
+    const held = new Promise<void>((resolve) => { release = resolve })
+    await page.route('**/api/forecast*', async (route) => {
+      await held
+      await route.fallback()
+    })
+    await switchButton.click()
+    await expect(switchButton).toBeDisabled()
+    release()
+    await expect(switchButton).toBeEnabled()
+  })
+
+  for (const saved of ['{', '["999999"]']) {
+    test(`壊れた保存値 ${saved} でも一覧を表示する`, async ({ page }) => {
+      await page.addInitScript(value => localStorage.setItem('nuxt-weather:favorites', value), saved)
+      await page.goto('/')
+      await expect(page.getByText('130010の天気')).toBeVisible()
+      await expect(page.getByText('登録すると、ここから地域を切り替えられます。')).toBeVisible()
+      await expect(page.locator('.favorites li')).toHaveCount(0)
+    })
+  }
+
+  test('10 件登録しても幅 375px ではみ出さず、それ以上は登録できない', async ({ page }) => {
+    const ids = ['011000', '012010', '012020', '013010', '020010', '030010', '040010', '050010', '060010', '460040']
+    await page.addInitScript(value => localStorage.setItem('nuxt-weather:favorites', value), JSON.stringify(ids))
+    await page.goto('/')
+    await expect(page.locator('.favorites li')).toHaveCount(10)
+    await expect(page.getByRole('button', { name: '東京都 東京を登録' })).toBeDisabled()
+    await expect(page.getByText('登録できるのは 10 件までです。')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+  })
+})

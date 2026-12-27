@@ -9,7 +9,8 @@
       天気を取得しています…
     </p>
     <div v-if="weather" :aria-busy="loading" :class="{ 'is-stale': loading }">
-      <PartsListSummary />
+      <PartsListSummary ref="summary" />
+      <PartsListFavorites @switched="focusSummary" />
       <PartsListHead />
       <PartsListDescription />
       <PartsListForecasts />
@@ -20,12 +21,14 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, nextTick } from 'vue'
+import { onMounted, nextTick, ref } from 'vue'
 import { useWeather } from '@/composables/useWeather'
 
 // Composable から必要なものを全て取り出す
 const props = defineProps<{ focusOnMount?: boolean, returnDate?: string | null }>()
 const { weather, city, loading, fetchWeather } = useWeather()
+const summary = ref<{ focusHeading: () => void } | null>(null)
+const focusSummary = () => summary.value?.focusHeading()
 
 // 初期表示時にデータを取得
 onMounted(() => {
