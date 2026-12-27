@@ -41,6 +41,15 @@
       "@mapbox/node-pre-gyp": {
         "tar": "^8.2.1"
       }
+    },
+    "js-beautify": {
+      "glob": "^14.0.9"
+    },
+    "editorconfig": {
+      "minimatch": "^11.0.27"
+    },
+    "readdir-glob": {
+      "minimatch": "^11.0.27"
     }
   }
 }
