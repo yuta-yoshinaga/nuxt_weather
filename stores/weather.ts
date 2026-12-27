@@ -16,8 +16,6 @@ export const useWeatherStore = defineStore('weather', {
     weather: null as WeatherData | null,
     error: null as Error | null,
     loading: false,
-    currentView: 'list', // 'list' or 'detail'
-    selectedDate: null as string | null,
     curPref: DEFAULT_PREF as string | null,
     curCity: DEFAULT_CITY as string | null,
     citys: [] as City[] // Added citys
@@ -53,16 +51,8 @@ export const useWeatherStore = defineStore('weather', {
       }
     },
 
-    setCurrentView (view: 'list' | 'detail') {
-      this.currentView = view
-    },
-
     setCity (cityCode: string) {
       this.city = cityCode
-    },
-
-    setSelectedDate (date: string) {
-      this.selectedDate = date
     },
 
     setCurPref (pref: string) { // Added setCurPref action

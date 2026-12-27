@@ -1,14 +1,23 @@
+import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useWeatherStore } from '@/stores/weather'
 
 export const useWeather = () => {
   const store = useWeatherStore()
+  const route = useRoute()
 
   // state や getters をリアクティブに参照するために storeToRefs を使う
-  const { weather, city, currentView, error, loading, selectedDate, curPref, curCity, citys } = storeToRefs(store)
+  const { weather, city, error, loading, curPref, curCity, citys } = storeToRefs(store)
+  const selectedDate = computed<string | null>(() => {
+    const date = route.query.date
+    return typeof date === 'string' && weather.value?.forecasts.some(forecast => forecast.date === date) ? date : null
+  })
+  const currentView = computed<'list' | 'detail'>(() => selectedDate.value ? 'detail' : 'list')
 
   // actions はそのままストアから呼び出せる
-  const { fetchWeather, setCurrentView, setCity, setSelectedDate, setCurPref, setCurCity, setCitys } = store
+  const { fetchWeather, setCity, setCurPref, setCurCity, setCitys } = store
+  const openDetail = (date: string) => navigateTo({ query: { date } })
+  const openList = () => navigateTo({ query: {} })
 
   // Mixin にあったメソッドをここで定義する
   const getDay = (date: string) => {
@@ -39,9 +48,9 @@ export const useWeather = () => {
     curCity,
     citys,
     fetchWeather,
-    setCurrentView,
+    openDetail,
+    openList,
     setCity,
-    setSelectedDate,
     setCurPref,
     setCurCity,
     setCitys,
