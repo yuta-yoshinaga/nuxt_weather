@@ -24,13 +24,14 @@ describe('list information', () => {
     expect(wrapper.findAll('h2').map(heading => heading.text())).toEqual(['東京都 東京の天気', '登録した地域', '天気の概況', 'この予報について', 'データの提供元'])
     expect(wrapper.findAll('h3').map(heading => heading.text())).toEqual(['概況文', '予報の対象地域', '元になっている気象データ'])
     expect(wrapper.findAll('.facts dt').map(item => item.text())).toEqual([
-      '予報のタイトル', '予報の発表日時', '予報を発表した気象台', '気象庁の天気予報ページ',
+      '予報の発表日時', '予報を発表した気象台', '気象庁の天気予報ページ',
       '地方名', '都道府県名', '一次細分区域名', '地域名（気象観測所名）',
       '著作権表示', '提供元の URL', '提供元のロゴ', 'リンク', '名称', '説明'
     ])
-    for (const value of ['予報タイトル', '2026/12/26 05:00', '気象庁', 'https://example.test/weather', '関東', '東京都', '東京地方', '東京', '著作権表示', 'https://source.test', 'ロゴ', 'https://provider.test', '提供名', '提供説明', '説明時刻', '概況本文']) {
+    for (const value of ['2026/12/26 05:00', '気象庁', 'https://example.test/weather', '関東', '東京都', '東京地方', '東京', '著作権表示', 'https://source.test', 'ロゴ', 'https://provider.test', '提供名', '提供説明', '説明時刻', '概況本文']) {
       expect(wrapper.text()).toContain(value)
     }
+    expect(wrapper.text()).not.toContain('予報タイトル')
     expect(wrapper.get('.facts img').attributes()).toMatchObject({ src: 'https://source.test/logo.png', alt: 'ロゴ', width: '20', height: '10' })
     expect(wrapper.findAll('.summary [data-forecast-date]')).toHaveLength(3)
     expect(wrapper.findAll('.summary [data-forecast-date]').every(button => button.text().includes('詳細'))).toBe(true)
@@ -52,7 +53,7 @@ describe('list information', () => {
     expect(wrapper.find('img[onerror]').exists()).toBe(false)
     expect(wrapper.find('a[href^="javascript:"]').exists()).toBe(false)
     expect(wrapper.find('img[src^="data:"]').exists()).toBe(false)
-    expect(wrapper.text().split(hostile)).toHaveLength(6 + 1)
+    expect(wrapper.text().split(hostile)).toHaveLength(5 + 1)
     expect(wrapper.text().split('javascript:alert(1)')).toHaveLength(3 + 1)
     expect(wrapper.text()).toContain('logo fallback')
     expect(wrapper.text()).toContain('—')
@@ -80,7 +81,7 @@ describe('list information', () => {
     Reflect.deleteProperty(weather, 'copyright')
     useWeatherStore().weather = weather
     const wrapper = await mountSuspended(About, { global: { plugins: [pinia] } })
-    expect(wrapper.text()).toContain('東京都の天気')
-    expect(wrapper.findAll('.facts dd').slice(4).map(item => item.text())).toEqual(Array(10).fill('—'))
+    expect(wrapper.text()).toContain('2026/12/26 05:00')
+    expect(wrapper.findAll('.facts dd').slice(3).map(item => item.text())).toEqual(Array(10).fill('—'))
   })
 })
