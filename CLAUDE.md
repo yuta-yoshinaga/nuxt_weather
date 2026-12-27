@@ -9,6 +9,7 @@
 - `npm run lint`、`npm run typecheck`、`npm run test`、`npm run build` を使う。`npm run build` は本番と同じ静的生成を行い、`.output/public` に出力する。
 - `npm run e2e` は静的生成後に Playwright のブラウザ試験を実行する。初回は `npx playwright install --only-shell chromium` でブラウザを入れる。
 - 本番は Render の Static Site (`npx nuxt generate` の `.output/public`)。
+- 本番と開発サイトの設定と保護用ヘッダーは `render.yaml` (Render の Blueprint `nuxt-weather`、`develop` を読む) に書く。自動同期は切ってあり、変更は Render で手動同期して反映する。管理画面での変更は、ファイルと食い違うと次の同期で上書きされる。ヘッダーはファイルから消してもサイトには残るので、管理画面でも消す。
 
 ## 構成
 
