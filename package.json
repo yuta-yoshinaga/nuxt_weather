@@ -24,7 +24,7 @@
     "@playwright/test": "^1.66.1",
     "@vitest/coverage-v8": "^5.1.2",
     "@vue/test-utils": "^2.6.0",
-    "bulma": "^0.9.4",
+    "bulma": "^1.0.4",
     "eslint": "^10.17.0",
     "happy-dom": "^21.0.4",
     "nuxt": "^4.7.1",
