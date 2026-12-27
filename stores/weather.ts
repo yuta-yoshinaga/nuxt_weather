@@ -54,6 +54,11 @@ export const useWeatherStore = defineStore('weather', {
       this.curPref = pref
     },
 
+    chooseCity ({ id, pref }: { id: string, pref: string }) {
+      this.curCity = id
+      this.curPref = pref
+    },
+
     setCurCity (city: string | null) {
       this.curCity = city
     }

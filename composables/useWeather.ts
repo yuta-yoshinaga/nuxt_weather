@@ -14,7 +14,7 @@ export const useWeather = () => {
   })
   const currentView = computed<'list' | 'detail'>(() => selectedDate.value ? 'detail' : 'list')
 
-  const { fetchWeather, setCurCity, selectCity } = store
+  const { fetchWeather, setCurCity, selectCity, chooseCity } = store
   const openDetail = (date: string) => navigateTo({ query: { ...(weatherCity.value ? { city: weatherCity.value } : {}), date } })
   const openList = () => navigateTo({ query: weatherCity.value ? { city: weatherCity.value } : {} })
 
@@ -39,6 +39,7 @@ export const useWeather = () => {
     openList,
     setCurCity,
     selectCity,
+    chooseCity,
     getCurForecast
   }
 }

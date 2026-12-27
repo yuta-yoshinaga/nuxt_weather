@@ -17,6 +17,63 @@ test('初期表示で東京の天気を取得する', async ({ page }) => {
   await expect.poll(() => apiRequests.length).toBe(1)
 })
 
+test.describe('現在地から地域を選ぶ', () => {
+  test.use({ permissions: ['geolocation'], geolocation: { latitude: 34.35, longitude: 134.05 } })
+
+  test('高松を選び、取得ボタンを押すまで API を呼ばない', async ({ page }) => {
+    const apiRequests: string[] = []
+    page.on('request', (request) => {
+      if (request.url().includes('/api/forecast')) { apiRequests.push(request.url()) }
+    })
+    await page.goto('/')
+    await expect.poll(() => apiRequests.length).toBe(1)
+    const initialRequestCount = apiRequests.length
+    await page.getByRole('button', { name: '現在地から選ぶ' }).click()
+    await expect(page.locator('select').nth(0)).toHaveValue('香川県')
+    await expect(page.locator('select').nth(1)).toHaveValue('370000')
+    await expect(page.getByText('現在地に近い「香川県 高松」を選びました。「取得」を押すと天気を表示します。')).toBeVisible()
+    expect(apiRequests).toHaveLength(initialRequestCount)
+    await page.getByRole('button', { name: '取得', exact: true }).click()
+    await expect(page).toHaveURL(/\?city=370000$/)
+    await expect.poll(() => apiRequests.length).toBe(initialRequestCount + 1)
+  })
+
+  test('読み込み時は位置情報を問い合わせない', async ({ page }) => {
+    await page.addInitScript(() => {
+      const original = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation)
+      window.sessionStorage.setItem('geo-count', '0')
+      Object.defineProperty(navigator.geolocation, 'getCurrentPosition', {
+        configurable: true,
+        value: (...args: Parameters<Geolocation['getCurrentPosition']>) => {
+          window.sessionStorage.setItem('geo-count', String(Number(window.sessionStorage.getItem('geo-count')) + 1))
+          original(...args)
+        }
+      })
+    })
+    await page.goto('/')
+    await expect(page.locator('select').nth(1)).toHaveValue('130010')
+    expect(await page.evaluate(() => sessionStorage.getItem('geo-count'))).toBe('0')
+  })
+})
+
+test('位置情報を許可していないときは拒否メッセージを表示し、東京のままにする', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: '現在地から選ぶ' }).click()
+  await expect(page.getByRole('alert')).toHaveText('位置情報の利用が許可されていません。都道府県と地域を選んでください。')
+  await expect(page.locator('select').nth(0)).toHaveValue('東京都')
+  await expect(page.locator('select').nth(1)).toHaveValue('130010')
+})
+
+test('375px幅で取得と現在地ボタンを同じ行に表示する', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.goto('/')
+  const fetchRect = await page.getByRole('button', { name: '取得', exact: true }).boundingBox()
+  const locationRect = await page.getByRole('button', { name: '現在地から選ぶ' }).boundingBox()
+  if (!fetchRect || !locationRect) { throw new Error('ボタンの位置を取得できませんでした。') }
+  expect(fetchRect.y).toBe(locationRect.y)
+  expect(locationRect.x + locationRect.width).toBeLessThanOrEqual(375)
+})
+
 for (const width of [375, 1100]) {
   test(`幅 ${width}px で一覧も詳細も横にはみ出さない`, async ({ page }) => {
     const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
