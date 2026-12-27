@@ -73,6 +73,7 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 0.5rem;
+  max-width: 28rem;
   margin-top: 0.25rem;
   font-variant-numeric: tabular-nums;
 
@@ -87,6 +88,32 @@
     color: var(--bulma-text);
     font-size: 0.75rem;
     font-weight: 400;
+  }
+}
+
+.forecast-fahrenheit {
+  font-size: 0.875rem;
+}
+
+.facts {
+  > div {
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    gap: 0.25rem 1rem;
+    padding: 0.75rem 0;
+  }
+
+  > div + div {
+    border-top: 1px solid var(--bulma-border-weak);
+  }
+
+  dt {
+    font-size: 0.875rem;
+  }
+
+  dd {
+    color: var(--bulma-text-strong);
+    overflow-wrap: anywhere;
   }
 }
 

@@ -1,36 +1,36 @@
 <template>
-  <div>
+  <div data-view="detail">
     <button class="button is-link" @click="openList()">
       戻る
     </button>
     <h1 v-if="weather" tabindex="-1" class="title mt-4">
       {{ weather.location.prefecture }} {{ weather.location.city }}の天気
     </h1>
-    <PartsDetailHead />
-    <PartsDetailWeather />
-    <PartsDetailTemperature
-      title="最高気温"
-      :temperature="currentForecast?.temperature.max ?? null"
-    />
-    <PartsDetailTemperature
-      title="最低気温"
-      :temperature="currentForecast?.temperature.min ?? null"
-    />
-    <PartsDetailChanceOfRain />
-    <PartsCommonBox
-      cur-title="天気アイコン"
-      :cur-propaty="currentForecastImage"
-    />
-    <button class="button is-link" @click="openList()">
-      戻る
-    </button>
+    <template v-if="currentForecast">
+      <section class="box">
+        <h2 class="title is-5 mb-3">
+          {{ currentForecast.dateLabel }} {{ formatForecastDate(currentForecast.date) }}
+        </h2>
+        <PartsCommonForecastOverview :forecast="currentForecast" show-fahrenheit />
+      </section>
+      <section v-if="currentForecast.detail" class="box">
+        <h2 class="title is-5 mb-3">
+          くわしい天気
+        </h2>
+        <dl class="facts">
+          <div><dt>天気</dt><dd>{{ displayValue(currentForecast.detail.weather) }}</dd></div>
+          <div><dt>風</dt><dd>{{ displayValue(currentForecast.detail.wind) }}</dd></div>
+          <div><dt>波 (海に面した地域のみ)</dt><dd>{{ displayValue(currentForecast.detail.wave) }}</dd></div>
+        </dl>
+      </section>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted } from 'vue'
 import { useWeather } from '@/composables/useWeather'
-import type { BoxContent } from '@/types/box'
+import { displayValue, formatForecastDate } from '@/utils/formatForecast'
 
 const { selectedDate, openList, getCurForecast, weather } = useWeather()
 const props = defineProps<{ focusOnMount?: boolean }>()
@@ -46,13 +46,5 @@ const currentForecast = computed(() => {
     return getCurForecast(selectedDate.value)
   }
   return null
-})
-
-const currentForecastImage = computed(() => {
-  if (currentForecast.value?.image) {
-    const image = currentForecast.value.image
-    return { type: 'image', src: image.url, alt: image.title, width: image.width, height: image.height } satisfies BoxContent
-  }
-  return ''
 })
 </script>
