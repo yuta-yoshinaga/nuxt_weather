@@ -4,8 +4,8 @@
       <label class="label">{{ curTitle }}</label>
       <div class="control">
         <slot>
-          <template v-if="typeof curPropaty === 'string'">
-            <span class="box-text">{{ curPropaty }}</span>
+          <template v-if="typeof curPropaty === 'string' || curPropaty === null">
+            <span class="box-text">{{ displayValue(curPropaty) }}</span>
           </template>
           <template v-else-if="curPropaty?.type === 'link'">
             <a v-if="isHttpUrl(curPropaty.href)" target="_blank" rel="noopener" :href="curPropaty.href">{{ curPropaty.href }}</a>
@@ -28,6 +28,7 @@
 <script setup lang="ts">
 import type { BoxContent } from '@/types/box'
 import { isHttpUrl } from '@/utils/isHttpUrl'
+import { displayValue } from '@/utils/formatForecast'
 
 withDefaults(defineProps<{
   curTitle: string

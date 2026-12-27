@@ -5,10 +5,11 @@
     </h1>
     <PartsListInput />
     <PartsListError />
-    <div v-if="loading">
-      Loading...
-    </div>
-    <div v-if="weather">
+    <p v-if="loading" role="status">
+      天気を取得しています…
+    </p>
+    <div v-if="weather" :aria-busy="loading" :class="{ 'is-stale': loading }">
+      <PartsListSummary />
       <PartsListHead />
       <PartsListDescription />
       <PartsListForecasts />
