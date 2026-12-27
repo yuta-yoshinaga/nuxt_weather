@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import List from '@/components/List.vue'
+import Favorites from '@/components/Parts/List/Favorites.vue'
 import { useFavoritesStore } from '@/stores/favorites'
 import { useWeatherStore } from '@/stores/weather'
 import { makeWeather } from '@/test/fixtures/weather'
@@ -45,6 +46,43 @@ describe('favorites component', () => {
     await wrapper.get('.favorites ul button').trigger('click')
     await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.get('.summary h2').element))
     expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps favorites after a failed switch and restores focus without emitting switched', async () => {
+    useFavoritesStore().ids = ['130010', '370000']
+    const wrapper = await mountList()
+    const switchButton = wrapper.get('.favorites ul button')
+    fetchMock.mockRejectedValueOnce(new Error('not found'))
+    await switchButton.trigger('click')
+    await vi.waitFor(() => expect(useWeatherStore().loading).toBe(false))
+    await vi.waitFor(() => expect(document.activeElement).toBe(switchButton.element))
+    expect(wrapper.findAll('.favorites li')).toHaveLength(2)
+    expect(wrapper.find('.summary').exists()).toBe(false)
+    expect(wrapper.getComponent(Favorites).emitted('switched')).toBeUndefined()
+  })
+
+  it('does not steal focus after a failed switch if the user moved elsewhere', async () => {
+    useFavoritesStore().ids = ['130010', '370000']
+    const wrapper = await mountList()
+    let rejectFetch: (reason: Error) => void = () => {}
+    fetchMock.mockImplementationOnce(() => new Promise((_, reject) => { rejectFetch = reject }))
+    await wrapper.get('.favorites ul button').trigger('click')
+    const otherButton = document.querySelector<HTMLButtonElement>('[aria-label="香川県 高松の登録を解除"]')
+    expect(otherButton).not.toBeNull()
+    otherButton?.focus()
+    rejectFetch(new Error('not found'))
+    await vi.waitFor(() => expect(useWeatherStore().loading).toBe(false))
+    expect(document.activeElement).toBe(otherButton)
+  })
+
+  it('hides favorites after a failed fetch when none are registered', async () => {
+    useFavoritesStore().ids = []
+    useWeatherStore().weather = null
+    useWeatherStore().weatherCity = null
+    fetchMock.mockRejectedValueOnce(new Error('not found'))
+    const wrapper = await mountList()
+    await vi.waitFor(() => expect(useWeatherStore().hasFetched).toBe(true))
+    expect(wrapper.find('.favorites').exists()).toBe(false)
   })
 
   it('removes a favorite and focuses the add button when the list becomes empty', async () => {

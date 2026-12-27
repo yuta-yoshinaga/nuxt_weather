@@ -8,25 +8,30 @@
     <p v-if="loading" role="status">
       天気を取得しています…
     </p>
-    <div v-if="weather" :aria-busy="loading" :class="{ 'is-stale': loading }">
-      <PartsListSummary ref="summary" />
+    <div v-if="showFavorites" :aria-busy="loading" :class="{ 'is-stale': loading }">
+      <PartsListSummary v-if="weather" ref="summary" />
       <PartsListFavorites @switched="focusSummary" />
-      <PartsListHead />
-      <PartsListDescription />
-      <PartsListForecasts />
-      <PartsListArea />
-      <PartsListCopyright />
+      <template v-if="weather">
+        <PartsListHead />
+        <PartsListDescription />
+        <PartsListForecasts />
+        <PartsListArea />
+        <PartsListCopyright />
+      </template>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, nextTick, ref } from 'vue'
+import { computed, onMounted, nextTick, ref } from 'vue'
 import { useWeather } from '@/composables/useWeather'
+import { useFavoritesStore } from '@/stores/favorites'
 
 // Composable から必要なものを全て取り出す
 const props = defineProps<{ focusOnMount?: boolean, returnDate?: string | null }>()
-const { weather, city, loading, fetchWeather } = useWeather()
+const { weather, city, loading, hasFetched, fetchWeather } = useWeather()
+const favorites = useFavoritesStore()
+const showFavorites = computed(() => Boolean(weather.value) || (hasFetched.value && favorites.ids.length > 0))
 const summary = ref<{ focusHeading: () => void } | null>(null)
 const focusSummary = () => summary.value?.focusHeading()
 
