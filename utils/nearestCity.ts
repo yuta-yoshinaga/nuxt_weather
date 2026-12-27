@@ -5,6 +5,11 @@ const EARTH_RADIUS_KM = 6371
 const MAX_DISTANCE_KM = 200
 const toRadians = (degrees: number) => degrees * Math.PI / 180
 
+/**
+ * 大圏距離で最も近い対応地域を返します。200 km より遠い場合や座標が有限値でない場合は null です。
+ * @param latitude - 現在地の緯度。
+ * @param longitude - 現在地の経度。
+ */
 export const findNearestCity = (latitude: number, longitude: number): CitySelection | null => {
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) { return null }
 

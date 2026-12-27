@@ -7,6 +7,7 @@ const unavailableMessage = '現在地を確認できませんでした。都道�
 const deniedMessage = '位置情報の利用が許可されていません。都道府県と地域を選んでください。'
 const tooFarMessage = '現在地の近くに対応する地域がありません。都道府県と地域を選んでください。'
 
+/** 現在地から選択欄を更新する操作と案内状態を返します。 */
 export const useCurrentLocation = () => {
   const { curPref, curCity, chooseCity } = useWeather()
   const locating = ref(false)
@@ -64,5 +65,16 @@ export const useCurrentLocation = () => {
     }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 })
   }
 
-  return { locating, message, isError, locate, cancel }
+  return {
+    /** 位置情報の結果を待っている間に true になります。 */
+    locating,
+    /** 利用者に見せる案内で、案内がないときは空文字です。 */
+    message,
+    /** {@link message} が失敗の案内なら true です。 */
+    isError,
+    /** 位置情報から最寄り地域を選択欄に設定しますが、天気は取得しません。結果を待つ間に選択欄が変わったら、その結果は捨てます。 */
+    locate,
+    /** 待っている結果を捨て、案内を消します。 */
+    cancel
+  }
 }
