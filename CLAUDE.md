@@ -2,7 +2,7 @@
 
 ## 環境とコマンド
 
-- Node.js 24 と npm 11 を使う。依存関係は `package-lock.json` に合わせ `npm ci` で入れる。
+- Node.js の版は `.node-version` に書き、CI と Render はそこから読む。Render の環境変数 `NODE_VERSION` は `.node-version` より優先されるため設定しない。npm 11 を使い、依存関係は `package-lock.json` に合わせ `npm ci` で入れる。
 - lock は npm 11 (Node 24 付属) で更新する。Dependabot も npm 11 系で lock を作り、npm 10 の `npm ci` はそれを拒否することがある。
 - Nuxt 4.7 の SPA (`ssr: false`)、Pinia 4、Vitest 5、`@nuxt/test-utils`、`vue-tsc`、ESLint 10。
 - `npm run dev` は開発サーバー、`npm run preview` は生成物のプレビュー。
@@ -38,11 +38,15 @@
 - hook は `jq` と `python3` を必要とする。自己試験: `for t in .claude/hooks/*.test.sh; do bash "$t" || exit 1; done`。
 - `master` への push は `.github/workflows/release-tag.yml` が版上げとリリースを行う。
 
+## 更新の自動化
+
+- npm と GitHub Actions は Dependabot が毎週 `develop` へ PR を作る。Node の新しい LTS は `.github/workflows/node-lts.yml` が毎週調べ、Issue で知らせる。どちらも自動では取り込まない。
+
 ## 既知の負債
 
 - `package.json` の `overrides` で `@vercel/nft` 配下の `tar` を 8 系に上げ、脆弱性の報告を消している。`node-pre-gyp` は `tar` 7 までが前提で、8 では展開処理が動かないが、nft はその処理を使わない。`node-pre-gyp` が `tar` 8 に対応したら外す。
 - 同じ `overrides` で `js-beautify` の `glob` を 14 系に、`editorconfig` と `readdir-glob` の `minimatch` を 11 系に上げ、脆弱性の報告を消している。それぞれの親パッケージが修正版 (`glob` 14.0.6 以降、`minimatch` 11.0.8 以降) に対応したら外す。
 - 上げられずに保留しているメジャー更新 (2026-12-27 に試した結果)。条件がそろったら上げる。
-  - TypeScript 7: `vue-tsc` と `typescript-eslint` が起動時に落ちる。`typescript-eslint` の peer が 7 を含み、`vue-tsc` が 7 で動くようになったら上げる。
-  - sass 2: ビルドは通るが、Vite の peer が `sass ^1.70.0` で範囲外になる。Vite の peer が 2 を含んだら上げる。
+  - TypeScript 7: `vue-tsc` と `typescript-eslint` が起動時に落ちる。`typescript-eslint` の peer が 7 を含み、`vue-tsc` が 7 で動くようになったら上げる。上げるときは `.github/dependabot.yml` の `ignore` からも外す。
+  - sass 2: ビルドは通るが、Vite の peer が `sass ^1.70.0` で範囲外になる。Vite の peer が 2 を含んだら上げる。上げるときは `.github/dependabot.yml` の `ignore` からも外す。
   - Nuxt 5: alpha のみ。安定版が出たら上げる。
