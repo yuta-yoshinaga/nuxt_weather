@@ -8,6 +8,7 @@
 - `npm run dev` は開発サーバー、`npm run preview` は生成物のプレビュー。
 - `npm run lint`、`npm run typecheck`、`npm run test`、`npm run build` を使う。`npm run build` は本番と同じ静的生成を行い、`.output/public` に出力する。
 - `npm run e2e` は静的生成後に Playwright のブラウザ試験を実行する。初回は `npx playwright install --only-shell chromium` でブラウザを入れる。
+- `SITE_URL=<URL> npm run e2e:site` は公開中のサイトか手元のビルドを本物の API で確かめる。CI では動かさない。画面の構造を変える PR では、出す前に手元のビルド (`npm run build` の後に `PORT=4391 node scripts/serve-static.mjs`) に対して実行する。
 - 本番は Render の Static Site (`npx nuxt generate` の `.output/public`)。
 - 本番と開発サイトの設定と保護用ヘッダーは `render.yaml` (Render の Blueprint `nuxt-weather`、`develop` を読む) に書く。自動同期は切ってあり、変更は Render で手動同期して反映する。管理画面での変更は、ファイルと食い違うと次の同期で上書きされる。ヘッダーはファイルから消してもサイトには残るので、管理画面でも消す。
 
@@ -16,13 +17,16 @@
 - `pages/index.vue` が URL の `?city=` と `?date=` を天気取得状態に合わせて補正し、`components/List.vue` と `components/Detail.vue` を切り替える。
 - `stores/` は天気と登録した地域の状態・操作を管理する。
 - `composables/useWeather.ts` はコンポーネント共通処理、`types/weather.ts` は天気型、`utils/consts.ts` は定数。
-- `components/Parts/` は画面別の小さな部品、`assets/sass/` は Sass、`test/` は Vitest、`e2e/` は Playwright。
+- `components/Parts/` は画面別の小さな部品、`assets/sass/` は Sass、`test/` は Vitest、`e2e/` は Playwright、`e2e-site/` は本物の API を使う Playwright。
 - 天気 API は `https://weather.tsukumijima.net`（livedoor 天気互換、`nuxt.config.ts` の `runtimeConfig` で指定）。取得は store で `$fetch` を使う。試験では `mockNuxtImport` で `$fetch` を差し替えて外部通信を防ぐ。Nuxt 4 の自動 import は読み込み時に固定されるため、`vi.stubGlobal` は効かない。
 
 ## 試験方針
 
 - 変更前に失敗する試験を追加し、実装後に通す TDD で進める。実装変更には同じ変更で単体試験を追加・更新する。
 - 天気 fixture は `test/fixtures/weather.ts` の `makeWeather` を使う。
+- 画面の目印は見出しなどの文言ではなく、`data-*` 属性か試験データの値にする。
+- store に値を入れて `mountSuspended` するときは、同じ pinia を `global: { plugins: [pinia] }` で渡す。渡さないと別の store を見て、値を確かめないまま通る。
+- 部品を作り直すときは、空の値、欠けた項目、切れ目のない長い文字の試験を足す。
 - 分岐カバレッジは 80% 以上を保つ。`npm run coverage` で測り、CI の test ジョブは下回ると失敗する。
 - コミット前に lint、typecheck、test、build を実行する。差分に応じて該当する対象試験も実行する。
 
