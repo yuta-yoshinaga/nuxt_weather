@@ -15,6 +15,7 @@ export const test = base.extend({
         const city = url.searchParams.get('city') ?? ''
         const weather = makeWeather({
           title: `${city}の天気`,
+          publishingOffice: `${city}の気象台`,
           link: 'https://www.jma.go.jp/bosai/forecast/#area_type=offices&area_code=130000',
           description: {
             publicTime: '2026-12-26T05:00:00+09:00',
