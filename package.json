@@ -14,14 +14,18 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "smoke": "bash scripts/smoke.sh",
+    "e2e": "nuxt generate && playwright test",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
+    "coverage": "vitest run --coverage",
     "test:watch": "vitest"
   },
   "devDependencies": {
     "@nuxt/eslint-config": "^1.17.0",
     "@nuxt/test-utils": "^4.5.0",
     "@pinia/nuxt": "^1.0.4",
+    "@playwright/test": "^1.66.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "@vue/test-utils": "^2.6.0",
     "bulma": "^0.9.4",
     "eslint": "^10.17.0",
@@ -39,6 +43,15 @@
       "@mapbox/node-pre-gyp": {
         "tar": "^8.2.1"
       }
+    },
+    "js-beautify": {
+      "glob": "^14.0.9"
+    },
+    "editorconfig": {
+      "minimatch": "^11.0.27"
+    },
+    "readdir-glob": {
+      "minimatch": "^11.0.27"
     }
   }
 }

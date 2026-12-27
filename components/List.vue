@@ -8,9 +8,6 @@
     <div v-if="loading">
       Loading...
     </div>
-    <div v-if="error">
-      {{ error.message }}
-    </div>
     <div v-if="weather">
       <PartsListHead />
       <PartsListDescription />
@@ -26,7 +23,7 @@ import { onMounted } from 'vue'
 import { useWeather } from '@/composables/useWeather'
 
 // Composable から必要なものを全て取り出す
-const { weather, city, loading, error, fetchWeather } = useWeather()
+const { weather, city, loading, fetchWeather } = useWeather()
 
 // 初期表示時にデータを取得
 onMounted(() => {

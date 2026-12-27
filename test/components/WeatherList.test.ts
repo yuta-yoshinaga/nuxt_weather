@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import List from '@/components/List.vue'
 import Detail from '@/components/Detail.vue'
+import IndexPage from '@/pages/index.vue'
+import ListError from '@/components/Parts/List/Error.vue'
+import Box from '@/components/Parts/Common/Box.vue'
+import Input from '@/components/Parts/List/Input.vue'
 import { makeWeather } from '@/test/fixtures/weather'
 import { useWeatherStore } from '@/stores/weather'
 
@@ -57,5 +62,94 @@ describe('weather screens', () => {
     expect(detail.html()).not.toContain('<parts-')
     expect(detail.find('img[onerror]').exists()).toBe(false)
     expect(detail.text()).toContain(hostile)
+  })
+
+  it('shows an error after a failed fetch and clears the loading state', async () => {
+    fetchMock.mockRejectedValueOnce(new Error('通信に失敗しました'))
+    const wrapper = mount(List)
+
+    await vi.waitFor(() => expect(useWeatherStore().error?.message).toBe('通信に失敗しました'))
+    expect(useWeatherStore().loading).toBe(false)
+    expect(useWeatherStore().error?.message).toBe('通信に失敗しました')
+    expect(wrapper.text()).toContain('天気を取得できませんでした。時間をおいて、もう一度お試しください。')
+    expect(wrapper.text().split('天気を取得できませんでした。時間をおいて、もう一度お試しください。')).toHaveLength(2)
+    expect(wrapper.text()).not.toContain('通信に失敗しました')
+    expect(wrapper.text()).not.toContain('Loading...')
+  })
+
+  it('preserves description line breaks without adding whitespace', async () => {
+    const wrapper = await mountSuspended(Box, { props: { curTitle: '概況', curPropaty: '一段落目\n\n二段落目' } })
+    expect(wrapper.find('.box-text').text()).toBe('一段落目\n\n二段落目')
+  })
+
+  it('associates prefecture and city labels with their selects', async () => {
+    const wrapper = await mountSuspended(Input)
+    expect(wrapper.get('label[for="pref-select"]').text()).toBe('都道府県')
+    expect(wrapper.get('#pref-select').element.tagName).toBe('SELECT')
+    expect(wrapper.get('label[for="city-select"]').text()).toBe('地域')
+    expect(wrapper.get('#city-select').element.tagName).toBe('SELECT')
+  })
+
+  it('renders the standalone error component only when an error exists', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const store = useWeatherStore()
+    const wrapper = mount(ListError, { global: { plugins: [pinia] } })
+    expect(wrapper.find('.message.is-danger').exists()).toBe(false)
+
+    store.error = new Error('表示するエラー')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('.message-body').text()).toBe('天気を取得できませんでした。時間をおいて、もう一度お試しください。')
+    expect(wrapper.get('.message').attributes('role')).toBe('alert')
+  })
+
+  it('switches the page between the list and detail views', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const wrapper = await mountSuspended(IndexPage, { global: { plugins: [pinia] } })
+    expect(wrapper.find('h1').text()).toBe('天気予報')
+
+    useWeatherStore().setCurrentView('detail')
+    await vi.waitFor(() => expect(wrapper.find('button').text()).toBe('戻る'))
+    await wrapper.get('button').trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('h1').text()).toBe('天気予報'))
+  })
+
+  it('renders all forecast details and returns to the list', async () => {
+    const store = useWeatherStore()
+    store.weather = makeWeather()
+    store.selectedDate = '2026-12-26'
+    const wrapper = await mountSuspended(Detail)
+
+    expect(wrapper.text()).toContain('2026-12-26')
+    expect(wrapper.text()).toContain('詳細な天気情報')
+    expect(wrapper.text()).toContain('晴れ')
+    // 値だけを探すと日付や降水確率の数字にも当たるので、見出しの箱ごとに確かめる。
+    const boxText = (label: string) => wrapper.findAll('.box').find(box => box.get('label').text() === label)?.text()
+    expect(boxText('最高気温')).toMatch(/摂氏 \(°C\)\s*18\s*華氏 \(°F\)\s*64\.4/)
+    expect(boxText('最低気温')).toMatch(/摂氏 \(°C\)\s*10\s*華氏 \(°F\)\s*50/)
+    expect(wrapper.text()).toContain('10%')
+    expect(wrapper.get('img').attributes('src')).toBe('https://example.test/sun.png')
+
+    await wrapper.get('button').trigger('click')
+    expect(store.currentView).toBe('list')
+  })
+
+  it('handles no selected date and null temperatures', async () => {
+    const store = useWeatherStore()
+    const weather = makeWeather()
+    const forecast = weather.forecasts[0]
+    if (forecast) {
+      forecast.temperature.min.celsius = null
+      forecast.temperature.max.celsius = null
+    }
+    store.weather = weather
+    const wrapper = await mountSuspended(Detail)
+    expect(() => wrapper.text()).not.toThrow()
+
+    store.selectedDate = '2026-12-26'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.text()).toContain('最低気温')
+    expect(wrapper.text()).toContain('最高気温')
   })
 })

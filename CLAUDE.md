@@ -7,20 +7,21 @@
 - Nuxt 4.7 の SPA (`ssr: false`)、Pinia 4、Vitest 5、`@nuxt/test-utils`、`vue-tsc`、ESLint 10。
 - `npm run dev` は開発サーバー、`npm run preview` は生成物のプレビュー、`npm run start` は本番サーバー。
 - `npm run lint`、`npm run typecheck`、`npm run test`、`npm run build` を使う。`npm run smoke` はビルド後のサーバーを起動し、トップページが 200 を返すかを確かめる。
+- `npm run e2e` は静的生成後に Playwright のブラウザ試験を実行する。初回は `npx playwright install --only-shell chromium` でブラウザを入れる。
 - Docker の起動手順は `README.md` を参照。
 
 ## 構成
 
 - `pages/index.vue` が Pinia の `stores/weather.ts` にある表示状態を使い、`components/List.vue` と `components/Detail.vue` を切り替える。
 - `composables/useWeather.ts` はコンポーネント共通処理、`types/weather.ts` は天気型、`utils/consts.ts` は定数。
-- `components/Parts/` は画面別の小さな部品、`assets/sass/` は Sass、`test/` は Vitest。
+- `components/Parts/` は画面別の小さな部品、`assets/sass/` は Sass、`test/` は Vitest、`e2e/` は Playwright。
 - 天気 API は `https://weather.tsukumijima.net`（livedoor 天気互換、`nuxt.config.ts` の `runtimeConfig` で指定）。取得は store で `$fetch` を使う。試験では `mockNuxtImport` で `$fetch` を差し替えて外部通信を防ぐ。Nuxt 4 の自動 import は読み込み時に固定されるため、`vi.stubGlobal` は効かない。
 
 ## 試験方針
 
 - 変更前に失敗する試験を追加し、実装後に通す TDD で進める。実装変更には同じ変更で単体試験を追加・更新する。
 - 天気 fixture は `test/fixtures/weather.ts` の `makeWeather` を使う。
-- 分岐カバレッジ 80% 以上を目標にする。
+- 分岐カバレッジは 80% 以上を保つ。`npm run coverage` で測り、CI の test ジョブは下回ると失敗する。
 - コミット前に lint、typecheck、test、build を実行する。差分に応じて該当する対象試験も実行する。
 
 ## Git と hooks
@@ -34,3 +35,4 @@
 ## 既知の負債
 
 - `package.json` の `overrides` で `@vercel/nft` 配下の `tar` を 8 系に上げ、脆弱性の報告を消している。`node-pre-gyp` は `tar` 7 までが前提で、8 では展開処理が動かないが、nft はその処理を使わない。`node-pre-gyp` が `tar` 8 に対応したら外す。
+- 同じ `overrides` で `js-beautify` の `glob` を 14 系に、`editorconfig` と `readdir-glob` の `minimatch` を 11 系に上げ、脆弱性の報告を消している。それぞれの親パッケージが修正版 (`glob` 14.0.6 以降、`minimatch` 11.0.8 以降) に対応したら外す。

@@ -1,7 +1,7 @@
 <template>
-  <div>
+  <main class="section">
     <slot />
-  </div>
+  </main>
 </template>
 
 <style>
