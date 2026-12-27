@@ -1,0 +1,171 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+DEV_URL=https://nuxt-weather-static-dev.onrender.com
+PROD_URL=https://nuxt-weather-static.onrender.com
+INSPECT_PATHS=(e2e-site/ playwright.site.config.ts package.json package-lock.json)
+POLL_SECONDS=${RELEASE_POLL_SECONDS:-10}
+TIMEOUT_SECONDS=${RELEASE_TIMEOUT_SECONDS:-900}
+
+usage() {
+  echo '使い方: bash .claude/skills/release/scripts/release.sh {status|merge|verify}' >&2
+}
+stop() { echo "停止: $*" >&2; exit 1; }
+command -v git >/dev/null 2>&1 || stop 'git が見つかりません'
+case ${1:-} in status|merge|verify) ;; *) usage; exit 2 ;; esac
+git fetch origin || stop 'origin の取得に失敗しました'
+
+wait_until() {
+  local description=$1 start=$SECONDS
+  shift
+  while ! "$@"; do
+    if (( SECONDS - start >= TIMEOUT_SECONDS )); then
+      stop "${description}を待ちましたが、${TIMEOUT_SECONDS} 秒で確認できませんでした"
+    fi
+    echo "待機中: ${description}"
+    sleep "$POLL_SECONDS"
+  done
+}
+
+open_prs() {
+  gh pr list --base master --head develop --state open --json number,headRefOid
+}
+required_checks() {
+  gh api 'repos/{owner}/{repo}/branches/master/protection' -q '.required_status_checks.contexts[]'
+}
+site_id() {
+  local response
+  response=$(curl -fsS --max-time 15 "$1/_nuxt/builds/latest.json?t=$(date +%s%N)") || return 1
+  jq -er '.id | select(type == "string" and test("^[0-9a-fA-F]{40}$"))' <<<"$response"
+}
+inspect_matches() { git diff --quiet "$1" -- "${INSPECT_PATHS[@]}"; }
+
+pr_data() {
+  local data
+  data=$(open_prs) || stop 'PR 一覧を GitHub から読めません'
+  jq -e 'type == "array"' >/dev/null <<<"$data" || stop 'PR 一覧の JSON を読めません'
+  PR_JSON=$data
+  PR_COUNT=$(jq 'length' <<<"$data")
+}
+
+check_state() {
+  local pr=$1 required_json checks name found
+  required_json=$(required_checks 2>/dev/null) || stop '必須 check の一覧を GitHub から読めません'
+  mapfile -t REQUIRED < <(printf '%s\n' "$required_json" | sed '/^[[:space:]]*$/d')
+  ((${#REQUIRED[@]} > 0)) || stop '必須 check の一覧が空です'
+  checks=$(gh pr checks "$pr" --json name,bucket,event 2>/dev/null || true)
+  # 一時的に読めないときは、通ったことにせず待つ
+  [[ -n $checks ]] && jq -e 'type == "array"' >/dev/null 2>&1 <<<"$checks" || return 1
+  if jq -e 'any(.[]; .bucket == "fail" or .bucket == "cancel")' >/dev/null <<<"$checks"; then
+    stop '失敗またはキャンセルされた check があります'
+  fi
+  # 必須でない check も、終わるまで待つ
+  jq -e 'all(.[]; .bucket == "pass" or .bucket == "skipping")' >/dev/null <<<"$checks" || return 1
+  for name in "${REQUIRED[@]}"; do
+    found=$(jq --arg n "$name" '[.[] | select(.name == $n and .event == "pull_request" and .bucket == "pass")] | length' <<<"$checks")
+    (( found > 0 )) || return 1
+  done
+}
+
+predict_version() {
+  local latest major minor patch commits candidate
+  while IFS= read -r candidate; do
+    if [[ $candidate =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then latest=$candidate; break; fi
+  done < <(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname)
+  if [[ ${latest:-} =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+    major=${BASH_REMATCH[1]}; minor=${BASH_REMATCH[2]}; patch=${BASH_REMATCH[3]}
+  else major=0; minor=0; patch=0; fi
+  commits=$(git log --no-merges --format=%B origin/master..origin/develop)
+  if grep -Eq '^[a-z]+(\([^)]*\))?!:|BREAKING CHANGE:' <<<"$commits"; then
+    echo "v$((major+1)).0.0"
+  elif grep -Eq '^feat(\([^)]*\))?:' <<<"$commits"; then
+    echo "v${major}.$((minor+1)).0"
+  else
+    echo "v${major}.${minor}.$((patch+1))"
+  fi
+}
+
+status_cmd() {
+  pr_data
+  if (( PR_COUNT > 0 )); then
+    (( PR_COUNT == 1 )) || stop '開いている develop → master の PR が複数あります'
+    local pr head checks
+    pr=$(jq -r '.[0].number' <<<"$PR_JSON")
+    head=$(jq -r '.[0].headRefOid' <<<"$PR_JSON")
+    echo "PR #${pr} head ${head}"
+    local required_json
+    required_json=$(required_checks 2>/dev/null) || stop '必須 check の一覧を GitHub から読めません'
+    mapfile -t REQUIRED < <(printf '%s\n' "$required_json" | sed '/^[[:space:]]*$/d')
+    ((${#REQUIRED[@]} > 0)) || stop '必須 check の一覧が空です'
+    checks=$(gh pr checks "$pr" --json name,bucket,event 2>/dev/null || true)
+    if jq -e 'type == "array"' >/dev/null <<<"$checks"; then
+      jq -r --argjson names "$(printf '%s\n' "${REQUIRED[@]}" | jq -R . | jq -s .)" '.[] as $row | "check: \($row.name) [\($row.event // "event不明")] \($row.bucket)\(if ($names | index($row.name)) then " 必須" else "" end)"' <<<"$checks"
+    else echo 'check 状況: 読み取り不可'; fi
+    echo '次: merge'
+  elif [[ $(git rev-list --no-merges origin/master..origin/develop | wc -l) -gt 0 ]]; then
+    git log --no-merges --oneline origin/master..origin/develop
+    echo "予想の版: $(predict_version)"
+    echo '次: PR 作成'
+  else
+    echo '次: verify (origin/master の先頭が公開済みか確認)'
+  fi
+}
+
+merge_cmd() {
+  pr_data
+  (( PR_COUNT == 1 )) || stop "開いている develop → master の PR は ${PR_COUNT} 件です (1 件必要)"
+  local pr head origin_head
+  pr=$(jq -r '.[0].number' <<<"$PR_JSON")
+  head=$(jq -r '.[0].headRefOid' <<<"$PR_JSON")
+  origin_head=$(git rev-parse origin/develop) || stop 'origin/develop を読めません'
+  [[ $head == "$origin_head" ]] || stop "PR head ${head} が origin/develop ${origin_head} と一致しません"
+  inspect_matches origin/develop || stop '手元の e2e 検査ファイルが origin/develop と一致しません'
+  wait_until '開発サイトのコミット id' dev_id_matches "$head"
+  wait_until '全部の check' check_state "$pr"
+  SITE_URL=$DEV_URL npm run e2e:site || stop '開発サイトの e2e:site が失敗しました'
+  gh pr merge "$pr" --merge --match-head-commit "$head" || stop 'PR の merge に失敗しました'
+  local state merge_sha
+  state=$(gh pr view "$pr" --json state -q .state) || stop 'merge 後の PR 状態を読めません'
+  [[ $state == MERGED ]] || stop "PR が MERGED ではありません (state=${state})"
+  merge_sha=$(gh pr view "$pr" --json mergeCommit -q .mergeCommit.oid) || stop 'merge commit を読めません'
+  echo "merge commit: ${merge_sha}"
+  echo '次: verify'
+}
+dev_id_matches() { [[ $(site_id "$DEV_URL" 2>/dev/null || true) == "$1" ]]; }
+
+remote_tag_for() {
+  local sha=$1 rows tag ref candidate
+  rows=$(git ls-remote --tags origin) || return 1
+  while read -r tag ref; do
+    [[ $tag == "$sha" ]] || continue
+    [[ $ref =~ ^refs/tags/(v[0-9]+\.[0-9]+\.[0-9]+)(\^\{\})?$ ]] || continue
+    candidate=${BASH_REMATCH[1]}
+    echo "$candidate"
+    return 0
+  done <<<"$rows"
+  return 1
+}
+tag_exists_for() { TAG=$(remote_tag_for "$1") && [[ -n $TAG ]]; }
+release_is_ready() {
+  local data
+  data=$(gh release view "$TAG" --json isDraft 2>/dev/null) || return 1
+  jq -e '.isDraft == false' >/dev/null <<<"$data"
+}
+prod_id_matches() { [[ $(site_id "$PROD_URL" 2>/dev/null || true) == "$1" ]]; }
+verify_cmd() {
+  local target
+  target=$(git rev-parse origin/master) || stop 'origin/master を読めません'
+  inspect_matches "$target" || stop "検査ファイルが origin/master ${target} と一致しません"
+  wait_until 'origin/master を指す vX.Y.Z タグ' tag_exists_for "$target"
+  wait_until "${TAG} の draft でない GitHub Release" release_is_ready
+  wait_until '本番サイトのコミット id' prod_id_matches "$target"
+  SITE_URL=$PROD_URL npm run e2e:site || stop '本番サイトの e2e:site が失敗しました'
+  echo "リリース完了: ${TAG} ${target} ${PROD_URL}"
+}
+
+case ${1:-} in
+  status) status_cmd ;;
+  merge) merge_cmd ;;
+  verify) verify_cmd ;;
+  *) usage; exit 2 ;;
+esac

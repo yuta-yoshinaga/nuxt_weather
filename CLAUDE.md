@@ -35,8 +35,9 @@
 - 統合ブランチは `develop`。そこから `feature/` ブランチを作る。
 - Conventional Commits を使う。commit、push、merge はユーザーが指示した場合だけ行う。
 - `.claude/hooks/` の PreToolUse(Bash): `bulk-add-guard` (広範囲 add 拒否)、`git-restore-guard` (未コミット変更を捨てる復元拒否)、`proc-kill-guard`、`unquoted-heredoc-backtick-guard`、`worktree-branch-guard`、`commit-sanity`、`npm-gate` (commit 時に lint/typecheck/test を並列実行)。PostToolUse: `eslint-fix`。
-- hook は `jq` と `python3` を必要とする。自己試験: `for t in .claude/hooks/*.test.sh; do bash "$t" || exit 1; done`。
+- hook は `jq` と `python3` を必要とする。自己試験: `for t in .claude/hooks/*.test.sh .claude/skills/*/scripts/*.test.sh; do bash "$t" || exit 1; done`。
 - `master` への push は `.github/workflows/release-tag.yml` が版上げとリリースを行う。
+- 本番へのリリースは `/release` (`.claude/skills/release/`) の手順で行う。
 
 ## 更新の自動化
 
