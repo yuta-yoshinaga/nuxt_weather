@@ -24,7 +24,7 @@ disable-model-invocation: true
 
 ## 守ること
 
-- `gh pr merge` を直接打たない。
+- `develop` から `master` への PR は `release.sh merge` だけで取り込み、`gh pr merge` を直接打たない。普段の `develop` への PR には当てはまらない。
 - 検査を飛ばさず、失敗を「たぶん一時的」と決めて進めない。
 - 戻すときは原因のコミットを `develop` で revert する PR を作り、同じ手順で新しい版を出す。
 - 急ぐときは Render の管理画面で前の公開に戻せます。操作は利用者に頼みます。
