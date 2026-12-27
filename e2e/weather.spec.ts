@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
+import { makeWeather } from '../test/fixtures/weather'
 
 const detailView = (page: Page) => page.locator('[data-view="detail"]')
 const forecastButton = (page: Page, date: string) => page.locator(`[data-forecast-date="${date}"]`)
@@ -425,6 +426,19 @@ test('幅 375px で一覧の高さを抑え、横にはみ出さない', async (
   await page.goto('/')
   await expect(page.getByText('130010の天気')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(3400)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+})
+
+test('概況に切れ目のない長い文字があっても横にはみ出さない', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.route('**/api/forecast*', route => route.fulfill({
+    status: 200,
+    headers: { 'access-control-allow-origin': '*' },
+    contentType: 'application/json',
+    body: JSON.stringify(makeWeather({ description: { publicTime: '', publicTimeFormatted: '', headlineText: '', bodyText: '', text: `https://example.test/${'a'.repeat(200)}` } }))
+  }))
+  await page.goto('/')
+  await expect(page.locator('.overview')).toContainText('https://example.test/')
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
 })
 
