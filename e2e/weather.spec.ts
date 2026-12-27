@@ -48,6 +48,175 @@ test('都道府県を変えて大阪の天気を取得する', async ({ page }) 
   await expect(page.getByText('270000の天気')).toBeVisible()
 })
 
+test('取得した高松を URL と保存値に反映し、再読込後も表示する', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('select').nth(0).selectOption({ label: '香川県' })
+  await page.locator('select').nth(1).selectOption('370000')
+  await page.getByRole('button', { name: '取得' }).click()
+  await expect(page).toHaveURL(/\?city=370000$/)
+  await expect(page.getByText('370000の天気')).toBeVisible()
+  await page.reload()
+  await expect(page.locator('select').nth(0)).toHaveValue('香川県')
+  await expect(page.locator('select').nth(1)).toHaveValue('370000')
+  await expect(page.getByText('370000の天気')).toBeVisible()
+  await page.getByRole('button', { name: '2026-12-27' }).click()
+  await expect(page).toHaveURL(/\?city=370000&date=2026-12-27$/)
+  await page.reload()
+  await expect(page).toHaveURL(/\?city=370000&date=2026-12-27$/)
+  await expect(page.getByText('天気アイコン')).toBeVisible()
+})
+
+test('取得した地域を覚え、city の無い URL で開き直しても表示する', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('select').nth(0).selectOption({ label: '香川県' })
+  await page.locator('select').nth(1).selectOption('370000')
+  await page.getByRole('button', { name: '取得' }).click()
+  await expect(page.getByText('370000の天気')).toBeVisible()
+  await page.goto('/')
+  await expect(page.getByText('370000の天気')).toBeVisible()
+  await expect(page.locator('select').nth(0)).toHaveValue('香川県')
+  await expect(page.locator('select').nth(1)).toHaveValue('370000')
+})
+
+test('詳細の表示中に 1 回だけ失敗し、自動の再取得が成功しても一覧のままにする', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('130010の天気')).toBeVisible()
+  let requests = 0
+  let release = () => {}
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/forecast*', async (route) => {
+    requests += 1
+    if (requests > 1) {
+      return route.fallback()
+    }
+    await held
+    return route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '' })
+  })
+  await page.getByRole('button', { name: '取得' }).click()
+  await page.getByRole('button', { name: '2026-12-27' }).click()
+  await expect(page.getByText('天気アイコン')).toBeVisible()
+  release()
+  await expect(page.getByText('130010の天気')).toBeVisible()
+  expect(requests).toBe(2)
+  await expect(page).toHaveURL(/\?city=130010$/)
+  await expect(page.getByText('天気アイコン')).toHaveCount(0)
+})
+
+test('別の地域を取得した後に履歴を進めても、前の地域の詳細を出さない', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: '2026-12-27' }).click()
+  await expect(page.getByText('天気アイコン')).toBeVisible()
+  await page.goBack()
+  await page.locator('select').nth(0).selectOption({ label: '香川県' })
+  await page.locator('select').nth(1).selectOption('370000')
+  await page.getByRole('button', { name: '取得' }).click()
+  await expect(page).toHaveURL(/\?city=370000$/)
+  await page.evaluate(() => {
+    window.addEventListener('popstate', () => document.body.setAttribute('data-popped', 'true'), { once: true })
+  })
+  await page.goForward()
+  await expect(page.locator('body')).toHaveAttribute('data-popped', 'true')
+  await expect(page).toHaveURL(/\?city=370000$/)
+  await expect(page.getByText('370000の天気')).toBeVisible()
+  await expect(page.getByText('天気アイコン')).toHaveCount(0)
+})
+
+test('共有された高松の詳細を一度の取得で表示し、保存はしない', async ({ page }) => {
+  const apiRequests: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('/api/forecast')) { apiRequests.push(request.url()) }
+  })
+  await page.goto('/?city=370000&date=2026-12-27')
+  await expect(page.getByText('天気アイコン')).toBeVisible()
+  await expect(page).toHaveURL(/\?city=370000&date=2026-12-27$/)
+  await expect.poll(() => apiRequests.length).toBe(1)
+  expect(apiRequests.map(url => new URL(url).searchParams.get('city'))).toEqual(['370000'])
+  await page.goto('/')
+  await expect(page.locator('select').nth(1)).toHaveValue('130010')
+  await expect(page.getByText('130010の天気')).toBeVisible()
+})
+
+for (const query of ['city=999999', 'city=a&city=b']) {
+  test(`無効な地域 ${query} は東京にフォールバックし、API に送らない`, async ({ page }) => {
+    const requestedCities: string[] = []
+    page.on('request', (request) => {
+      if (request.url().includes('/api/forecast')) {
+        requestedCities.push(new URL(request.url()).searchParams.get('city') ?? '')
+      }
+    })
+    await page.goto(`/?${query}`)
+    await expect(page.locator('select').nth(1)).toHaveValue('130010')
+    await expect(page.getByText('130010の天気')).toBeVisible()
+    expect(requestedCities).toEqual(['130010'])
+    await expect(page).toHaveURL(/\?city=130010$/)
+  })
+}
+
+test('不正な保存地域は東京にフォールバックする', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('nuxt-weather:city', '999999'))
+  await page.goto('/')
+  await expect(page.locator('select').nth(1)).toHaveValue('130010')
+  await expect(page.getByText('130010の天気')).toBeVisible()
+})
+
+test('共有 URL の取得失敗で date を消し、その後の成功でも詳細に移動しない', async ({ page }) => {
+  let shouldFail = true
+  let requests = 0
+  await page.route('**/api/forecast*', (route) => {
+    requests += 1
+    return shouldFail
+      ? route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '' })
+      : route.fallback()
+  })
+  await page.goto('/?city=370000&date=2026-12-27')
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(page).toHaveURL(/\?city=370000$/)
+  expect(requests).toBe(1)
+  shouldFail = false
+  await page.getByRole('button', { name: '取得' }).click()
+  await expect(page.getByText('370000の天気')).toBeVisible()
+  await expect(page.getByText('天気アイコン')).toHaveCount(0)
+  await expect(page).toHaveURL(/\?city=370000$/)
+})
+
+test('取得成功時の city 補正は履歴を増やさない', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('130010の天気')).toBeVisible()
+  const historyLength = await page.evaluate(() => history.length)
+  await page.locator('select').nth(0).selectOption({ label: '香川県' })
+  await page.locator('select').nth(1).selectOption('370000')
+  await page.getByRole('button', { name: '取得' }).click()
+  await expect(page).toHaveURL(/\?city=370000$/)
+  expect(await page.evaluate(() => history.length)).toBe(historyLength)
+})
+
+test('高松の取得中に東京の日付を押しても完了後は高松の一覧に戻す', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('130010の天気')).toBeVisible()
+  let release: () => void = () => {}
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/forecast*', async (route) => {
+    if (new URL(route.request().url()).searchParams.get('city') === '370000') {
+      await held
+    }
+    return route.fallback()
+  })
+  await page.locator('select').nth(0).selectOption({ label: '香川県' })
+  await page.locator('select').nth(1).selectOption('370000')
+  await page.getByRole('button', { name: '取得' }).click()
+  await expect(page.getByText('天気を取得しています…')).toBeVisible()
+  await page.getByRole('button', { name: '2026-12-27' }).click()
+  await expect(page).toHaveURL(/\?city=130010&date=2026-12-27$/)
+  release()
+  await expect(page.getByText('370000の天気')).toBeVisible()
+  await expect(page).toHaveURL(/\?city=370000$/)
+  await expect(page.getByText('天気アイコン')).toHaveCount(0)
+})
+
 test('日付詳細を表示し、戻ると選択が残る', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: '2026-12-27' }).click()
@@ -78,7 +247,7 @@ test('履歴の戻ると進むで日付詳細を移動し、天気を再取得�
   await expect.poll(() => apiRequests.length).toBe(2)
 
   await page.getByRole('button', { name: '2026-12-27' }).click()
-  await expect(page).toHaveURL(/\?date=2026-12-27$/)
+  await expect(page).toHaveURL(/\?city=370000&date=2026-12-27$/)
   await expect(page.getByText('天気アイコン')).toBeVisible()
   await page.goBack()
   await expect(page.getByRole('button', { name: '2026-12-27' })).toBeVisible()
@@ -87,7 +256,7 @@ test('履歴の戻ると進むで日付詳細を移動し、天気を再取得�
   await expect(page.locator('select').nth(1)).toHaveValue('370000')
   await expect.poll(() => apiRequests.length).toBe(2)
   await page.goForward()
-  await expect(page).toHaveURL(/\?date=2026-12-27$/)
+  await expect(page).toHaveURL(/\?city=370000&date=2026-12-27$/)
   await expect(page.getByText('天気アイコン')).toBeVisible()
   await expect.poll(() => apiRequests.length).toBe(2)
 })
@@ -95,13 +264,13 @@ test('履歴の戻ると進むで日付詳細を移動し、天気を再取得�
 test('詳細の戻るボタンは一覧へ戻し、ブラウザの戻るで詳細に戻れる', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: '2026-12-27' }).click()
-  await expect(page).toHaveURL(/\?date=2026-12-27$/)
+  await expect(page).toHaveURL(/\?city=130010&date=2026-12-27$/)
   await page.getByRole('button', { name: '戻る' }).first().click()
   await expect(page.getByRole('button', { name: '2026-12-27' })).toBeVisible()
   await expect(page).not.toHaveURL(/date=/)
   await page.goBack()
   await expect(page.getByText('天気アイコン')).toBeVisible()
-  await expect(page).toHaveURL(/\?date=2026-12-27$/)
+  await expect(page).toHaveURL(/\?city=130010&date=2026-12-27$/)
 })
 
 test('詳細を開いた後に取得が失敗したら一覧に戻り、次の成功で詳細に飛ばない', async ({ page }) => {
@@ -205,7 +374,7 @@ test('375px幅で要約が見え、詳細から地域名を確認できる', asy
   expect(headingBottom).toBeLessThanOrEqual(800)
   expect(firstDayBottom).toBeLessThanOrEqual(800)
   await firstDay.getByRole('button', { name: '12月26日(土)の詳細' }).click()
-  await expect(page).toHaveURL(/\?date=2026-12-26$/)
+  await expect(page).toHaveURL(/\?city=130010&date=2026-12-26$/)
   await expect(page.getByRole('heading', { level: 1, name: '東京都 東京の天気' })).toBeVisible()
 })
 
