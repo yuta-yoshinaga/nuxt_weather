@@ -445,3 +445,20 @@ test.describe('America/Los_Angeles の日付表示', () => {
     await expect(page.locator('.summary')).toContainText('明日 12月27日(日)')
   })
 })
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test.describe(`OS の設定が ${colorScheme} のとき`, () => {
+    test.use({ colorScheme })
+
+    test('背景と画像の下地を設定に合わせる', async ({ page }) => {
+      await page.goto('/')
+      const icon = page.locator('.summary img').first()
+      await expect(icon).toBeVisible()
+      const isDark = colorScheme === 'dark'
+      await expect(page.locator('html')).toHaveCSS('background-color', isDark ? 'rgb(20, 22, 26)' : 'rgb(255, 255, 255)')
+      await expect(page.locator('html')).toHaveCSS('color-scheme', 'light dark')
+      await expect(icon).toHaveCSS('background-color', isDark ? 'rgb(255, 255, 255)' : 'rgba(0, 0, 0, 0)')
+      await expect(page.getByAltText('Weather')).toHaveCSS('background-color', isDark ? 'rgb(255, 255, 255)' : 'rgba(0, 0, 0, 0)')
+    })
+  })
+}

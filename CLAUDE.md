@@ -5,8 +5,8 @@
 - Node.js 24 と npm 11 を使う。依存関係は `package-lock.json` に合わせ `npm ci` で入れる。
 - lock は npm 11 (Node 24 付属) で更新する。Dependabot も npm 11 系で lock を作り、npm 10 の `npm ci` はそれを拒否することがある。
 - Nuxt 4.7 の SPA (`ssr: false`)、Pinia 4、Vitest 5、`@nuxt/test-utils`、`vue-tsc`、ESLint 10。
-- `npm run dev` は開発サーバー、`npm run preview` は生成物のプレビュー、`npm run start` は本番サーバー。
-- `npm run lint`、`npm run typecheck`、`npm run test`、`npm run build` を使う。`npm run smoke` はビルド後のサーバーを起動し、トップページが 200 を返すかを確かめる。
+- `npm run dev` は開発サーバー、`npm run preview` は生成物のプレビュー。
+- `npm run lint`、`npm run typecheck`、`npm run test`、`npm run build` を使う。`npm run build` は本番と同じ静的生成を行い、`.output/public` に出力する。
 - `npm run e2e` は静的生成後に Playwright のブラウザ試験を実行する。初回は `npx playwright install --only-shell chromium` でブラウザを入れる。
 - 本番は Render の Static Site (`npx nuxt generate` の `.output/public`)。
 
