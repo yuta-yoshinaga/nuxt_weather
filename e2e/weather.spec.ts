@@ -164,7 +164,7 @@ test('取得に失敗すると案内を 1 回だけ表示し、成功すると�
   await expect(page.getByRole('alert')).toHaveCount(1)
   await expect(page.getByText('天気を取得できませんでした。時間をおいて、もう一度お試しください。')).toHaveCount(1)
   await expect(page.getByText(/tsukumijima|\[GET\]|500/)).toHaveCount(0)
-  await expect(page.getByText('Loading...')).toHaveCount(0)
+  await expect(page.getByText('天気を取得しています…')).toHaveCount(0)
 
   failing = false
   await page.getByRole('button', { name: '取得' }).click()
@@ -187,4 +187,53 @@ test('ページ属性と選択欄の名前を設定する', async ({ page }) => 
   await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', '都道府県と地域を選んで天気予報を確認できます。')
   await expect(page.getByLabel('都道府県', { exact: true })).toBeVisible()
   await expect(page.getByLabel('地域', { exact: true })).toBeVisible()
+})
+
+test('375px幅で要約が見え、詳細から地域名を確認できる', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.goto('/')
+  const heading = page.getByRole('heading', { name: '東京都 東京の天気' })
+  await expect(heading).toBeVisible()
+  const fetchButton = page.getByRole('button', { name: '取得' })
+  const headingTop = await heading.evaluate(element => element.getBoundingClientRect().top)
+  const fetchButtonBottom = await fetchButton.evaluate(element => element.getBoundingClientRect().bottom)
+  expect(headingTop - fetchButtonBottom).toBeGreaterThanOrEqual(8)
+  const firstDay = page.locator('.summary .box').first()
+  await expect(firstDay).toContainText('今日 12月26日(土)')
+  const headingBottom = await heading.evaluate(element => element.getBoundingClientRect().bottom)
+  const firstDayBottom = await firstDay.evaluate(element => element.getBoundingClientRect().bottom)
+  expect(headingBottom).toBeLessThanOrEqual(800)
+  expect(firstDayBottom).toBeLessThanOrEqual(800)
+  await firstDay.getByRole('button', { name: '12月26日(土)の詳細' }).click()
+  await expect(page).toHaveURL(/\?date=2026-12-26$/)
+  await expect(page.getByRole('heading', { level: 1, name: '東京都 東京の天気' })).toBeVisible()
+})
+
+test('再取得中は前の天気を残し、読み込み状態を伝える', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('.summary .box').first()).toContainText('晴れ')
+  let release = () => {}
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/forecast*', async (route) => {
+    await held
+    return route.fallback()
+  })
+  await page.getByRole('button', { name: '取得' }).click()
+  await expect(page.getByText('天気を取得しています…', { exact: true })).toBeVisible()
+  await expect(page.locator('[aria-busy="true"] .summary .box').first()).toContainText('晴れ')
+  await expect(page.locator('[aria-busy="true"]')).toHaveClass(/is-stale/)
+  release()
+  await expect(page.getByText('天気を取得しています…', { exact: true })).toHaveCount(0)
+  await expect(page.locator('[aria-busy="false"]')).toBeVisible()
+})
+
+test.describe('America/Los_Angeles の日付表示', () => {
+  test.use({ timezoneId: 'America/Los_Angeles' })
+
+  test('日付の曜日をUTC基準で表示する', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('.summary')).toContainText('明日 12月27日(日)')
+  })
 })

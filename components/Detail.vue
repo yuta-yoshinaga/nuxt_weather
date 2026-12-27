@@ -3,6 +3,9 @@
     <button class="button is-link" @click="openList()">
       戻る
     </button>
+    <h1 v-if="weather" class="title mt-4">
+      {{ weather.location.prefecture }} {{ weather.location.city }}の天気
+    </h1>
     <PartsDetailHead />
     <PartsDetailWeather />
     <PartsDetailTemperature
@@ -29,7 +32,7 @@ import { computed } from 'vue'
 import { useWeather } from '@/composables/useWeather'
 import type { BoxContent } from '@/types/box'
 
-const { selectedDate, openList, getCurForecast } = useWeather()
+const { selectedDate, openList, getCurForecast, weather } = useWeather()
 
 const currentForecast = computed(() => {
   if (selectedDate.value) {

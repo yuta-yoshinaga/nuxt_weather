@@ -73,7 +73,7 @@ describe('weather screens', () => {
     expect(wrapper.text()).toContain('天気を取得できませんでした。時間をおいて、もう一度お試しください。')
     expect(wrapper.text().split('天気を取得できませんでした。時間をおいて、もう一度お試しください。')).toHaveLength(2)
     expect(wrapper.text()).not.toContain('通信に失敗しました')
-    expect(wrapper.text()).not.toContain('Loading...')
+    expect(wrapper.text()).not.toContain('天気を取得しています…')
   })
 
   it('preserves description line breaks without adding whitespace', async () => {

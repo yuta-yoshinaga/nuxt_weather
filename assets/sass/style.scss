@@ -9,3 +9,17 @@
 .box-text {
   white-space: pre-line;
 }
+
+.is-stale {
+  opacity: 0.5;
+}
+
+.summary-weather {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.summary-weather img {
+  flex: 0 0 auto;
+}
