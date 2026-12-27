@@ -1,6 +1,6 @@
 <template>
   <PartsCommonBoxWrap
-    label="予報を発表した地域を定義"
+    label="予報の対象地域"
     :elements="elements"
     :is-colums="true"
   />

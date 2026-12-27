@@ -1,7 +1,9 @@
 <template>
   <div class="box">
     <div class="field">
-      <label class="label">{{ label }}</label>
+      <component :is="headingLevel" class="label">
+        {{ label }}
+      </component>
       <div v-if="isColums" class="control columns">
         <div v-for="(element, index) in elements" :key="index" class="column">
           <PartsCommonBox
@@ -30,9 +32,10 @@ interface Element {
   propaty: BoxContent
 }
 
-defineProps<{
+withDefaults(defineProps<{
   label: string
   elements: Element[]
   isColums?: boolean
-}>()
+  headingLevel?: 'h2' | 'h3'
+}>(), { headingLevel: 'h2' })
 </script>
