@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { makeWeather } from '../fixtures/weather'
 import { useWeather } from '@/composables/useWeather'
@@ -13,6 +13,7 @@ const setRouteDate = (date?: string | string[], city?: string | string[]) => {
 }
 
 describe('useWeather', () => {
+  afterEach(() => vi.restoreAllMocks())
   beforeEach(() => {
     setActivePinia(createPinia())
     setRouteDate()
@@ -57,5 +58,19 @@ describe('useWeather', () => {
     store.weatherCity = '130010'
     setRouteDate('2026-12-26', '370000')
     expect(useWeather().selectedDate.value).toBeNull()
+  })
+
+  it('loads a city and saves it only after a successful fetch', async () => {
+    const cityUtils = await import('@/utils/city')
+    const save = vi.spyOn(cityUtils, 'saveCity')
+    const store = useWeatherStore()
+    store.fetchWeather = vi.fn((id: string) => { store.weatherCity = id; return Promise.resolve() })
+    expect(await useWeather().loadCity('370000')).toBe(true)
+    expect(store.curPref).toBe('香川県')
+    expect(save).toHaveBeenCalledWith('370000')
+    store.fetchWeather = vi.fn(() => { store.weatherCity = null; return Promise.resolve() })
+    expect(await useWeather().loadCity('370000')).toBe(false)
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(await useWeather().loadCity('999999')).toBe(false)
   })
 })
