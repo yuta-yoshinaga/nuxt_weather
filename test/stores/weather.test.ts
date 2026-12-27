@@ -12,6 +12,7 @@ describe('weather store', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     fetchMock.mockReset()
+    localStorage.clear()
   })
 
   it('fetches weather with the city and base URL and updates state', async () => {
@@ -27,6 +28,8 @@ describe('weather store', () => {
     })
     expect(store.weather).toEqual(weather)
     expect(store.city).toBe('130010')
+    expect(store.weatherCity).toBe('130010')
+    expect(store.hasFetched).toBe(true)
   })
 
   it('sets error and clears weather after a failed request', async () => {
@@ -38,6 +41,8 @@ describe('weather store', () => {
     expect(store.error?.message).toBe('offline')
     expect(store.weather).toBeNull()
     expect(store.loading).toBe(false)
+    expect(store.weatherCity).toBeNull()
+    expect(store.hasFetched).toBe(true)
   })
 
   it('is loading while the request is pending', async () => {
@@ -58,5 +63,13 @@ describe('weather store', () => {
 
     expect(store.getForecastByDate('2026-12-26')?.telop).toBe('晴れ')
     expect(store.getForecastByDate('2026-12-27')).toBeUndefined()
+  })
+
+  it('selects city, prefecture, and id together', () => {
+    const store = useWeatherStore()
+    store.selectCity({ id: '370000', pref: '香川県' })
+    expect(store.city).toBe('370000')
+    expect(store.curCity).toBe('370000')
+    expect(store.curPref).toBe('香川県')
   })
 })
