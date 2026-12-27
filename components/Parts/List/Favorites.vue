@@ -107,6 +107,10 @@ const removeFavorite = async (id: string) => {
 </script>
 
 <style scoped>
+.favorites {
+  margin-top: 1.5rem;
+}
+
 .favorites > .button {
   margin-bottom: 0.5rem;
 }
@@ -116,5 +120,12 @@ const removeFavorite = async (id: string) => {
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-bottom: 0.5rem;
+}
+
+/* 色だけに頼らず、枠の太さと太字でも表示中の地域を示す。 */
+.favorite-row .button[aria-current="true"] {
+  border-width: 2px;
+  border-color: var(--bulma-text-strong);
+  font-weight: 700;
 }
 </style>

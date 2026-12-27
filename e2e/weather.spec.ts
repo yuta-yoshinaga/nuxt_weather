@@ -594,4 +594,24 @@ test.describe('登録した地域', () => {
     await expect(page.getByText('登録できるのは 10 件までです。')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
   })
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`${colorScheme} で要約との間を空け、表示中の地域を見分けられる`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme })
+      await page.addInitScript(() => localStorage.setItem('nuxt-weather:favorites', '["130010","370000"]'))
+      await page.goto('/')
+      const current = page.getByRole('button', { name: '東京都 東京', exact: true })
+      const other = page.getByRole('button', { name: '香川県 高松', exact: true })
+      await expect(current).toHaveAttribute('aria-current', 'true')
+      await expect(current).toHaveCSS('border-top-width', '2px')
+      await expect(current).toHaveCSS('font-weight', '700')
+      await expect(other).toHaveCSS('border-top-width', '1px')
+      await expect(other).not.toHaveCSS('font-weight', '700')
+
+      const card = await page.locator('.summary .box').last().boundingBox()
+      const heading = await page.locator('.favorites h2').boundingBox()
+      if (!card || !heading) { throw new Error('要約か見出しの位置を取得できませんでした。') }
+      expect(heading.y - (card.y + card.height)).toBeGreaterThanOrEqual(16)
+    })
+  }
 })
