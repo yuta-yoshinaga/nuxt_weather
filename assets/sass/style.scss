@@ -14,14 +14,90 @@
   opacity: 0.5;
 }
 
+// 選択欄とボタンの行をそろえるため、見出しの高さ (1.5rem + 0.5rem) だけ下げる。
+@media (min-width: 769px) {
+  .input-actions {
+    padding-top: calc(0.75rem + 2rem);
+  }
+}
+
+.columns .select,
+.columns .select select {
+  max-width: 100%;
+}
+
+.summary-date {
+  color: var(--bulma-text-strong);
+  font-weight: 700;
+}
+
 .summary-weather {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  margin-top: 0.5rem;
+  color: var(--bulma-text-strong);
+  font-size: 1.25rem;
 }
 
 .summary-weather img {
   flex: 0 0 auto;
+}
+
+.summary-temperature {
+  margin-top: 0.5rem;
+  font-variant-numeric: tabular-nums;
+
+  .is-max,
+  .is-min {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .is-max {
+    color: var(--temperature-max);
+  }
+
+  .is-min {
+    color: var(--temperature-min);
+  }
+}
+
+.summary-rain-label {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.summary-rain {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+  font-variant-numeric: tabular-nums;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    color: var(--bulma-text-strong);
+    font-weight: 600;
+  }
+
+  .summary-period {
+    color: var(--bulma-text);
+    font-size: 0.75rem;
+    font-weight: 400;
+  }
+}
+
+// ボタンの高さは文字と余白で決まり、--bulma-control-height では変わらない。
+.button {
+  min-height: 2.75rem;
+}
+
+.summary .button {
+  width: 100%;
+  font-size: 1rem;
 }
 
 h1[tabindex="-1"]:focus,
@@ -31,10 +107,20 @@ h2[tabindex="-1"]:focus {
 
 :root {
   color-scheme: light dark;
+
+  // 指で押しやすいよう、選択欄を 44px にする (Bulma の既定は 2.5em)。
+  --bulma-control-height: 2.75em;
+  --temperature-max: #c2410c;
+  --temperature-min: #0369a1;
 }
 
 // 天気アイコンは白い背景が前提で、暗い背景ではぼかしが黒ずみ、雨や雪が見えにくい。
 @media (prefers-color-scheme: dark) {
+  :root {
+    --temperature-max: #fdba74;
+    --temperature-min: #7dd3fc;
+  }
+
   .box img {
     background-color: #fff;
     border-radius: 0.375rem;
