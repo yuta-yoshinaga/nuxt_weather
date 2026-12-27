@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div data-view="detail">
     <button class="button is-link" @click="openList()">
       戻る
     </button>
