@@ -4,7 +4,6 @@
       この予報について
     </h2>
     <dl class="facts">
-      <div><dt>予報のタイトル</dt><dd>{{ displayValue(weather?.title ?? null) }}</dd></div>
       <div><dt>予報の発表日時</dt><dd>{{ displayValue(weather?.publicTimeFormatted ?? null) }}</dd></div>
       <div><dt>予報を発表した気象台</dt><dd>{{ displayValue(weather?.publishingOffice ?? null) }}</dd></div>
       <div>
