@@ -88,7 +88,16 @@ const addCurrent = async () => {
   switchButtons.get(id)?.focus()
 }
 const switchCity = async (id: string) => {
-  if (await loadCity(id)) { emit('switched') }
+  const succeeded = await loadCity(id)
+  if (succeeded) {
+    emit('switched')
+    return
+  }
+  const button = switchButtons.get(id)
+  await nextTick()
+  if (button && (document.activeElement === document.body || document.activeElement === button)) {
+    button.focus()
+  }
 }
 const removeFavorite = async (id: string) => {
   const index = favoriteIds.value.indexOf(id)

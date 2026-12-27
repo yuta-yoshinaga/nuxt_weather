@@ -575,6 +575,32 @@ test.describe('登録した地域', () => {
     await expect(switchButton).toBeEnabled()
   })
 
+  test('切り替えに失敗しても登録した地域が残り、同じボタンで再試行できる', async ({ page }) => {
+    let failing = false
+    await page.route('**/api/forecast*', route => route.request().url().includes('city=370000') && failing
+      ? route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: 'not found' })
+      : route.fallback())
+    await page.goto('/')
+    await page.getByRole('button', { name: '東京都 東京を登録' }).click()
+    await page.locator('select').nth(0).selectOption('香川県')
+    await page.locator('select').nth(1).selectOption('370000')
+    await page.getByRole('button', { name: '取得', exact: true }).click()
+    await page.getByRole('button', { name: '香川県 高松を登録' }).click()
+    const switchButton = page.getByRole('button', { name: '香川県 高松', exact: true })
+
+    failing = true
+    await switchButton.click()
+    await expect(page.getByRole('alert')).toBeVisible()
+    await expect(page.locator('.favorites li')).toHaveCount(2)
+    await expect(switchButton).toBeFocused()
+
+    failing = false
+    await switchButton.click()
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await expect(page).toHaveURL(/\?city=370000$/)
+    await expect(page.locator('.summary h2')).toBeFocused()
+  })
+
   for (const saved of ['{', '["999999"]']) {
     test(`壊れた保存値 ${saved} でも一覧を表示する`, async ({ page }) => {
       await page.addInitScript(value => localStorage.setItem('nuxt-weather:favorites', value), saved)
