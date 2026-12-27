@@ -33,7 +33,8 @@ describe('Box', () => {
 
   it('accepts null and empty strings and renders slot content', () => {
     for (const value of [null, '']) {
-      expect(() => mount(Box, { props: { curTitle: 'title', curPropaty: value } })).not.toThrow()
+      const wrapper = mount(Box, { props: { curTitle: 'title', curPropaty: value } })
+      expect(wrapper.get('.box-text').text()).toBe('—')
     }
     const wrapper = mount(Box, { props: { curTitle: 'title', curPropaty: 'ignored' }, slots: { default: '<button>slot content</button>' } })
     expect(wrapper.get('button').text()).toBe('slot content')
