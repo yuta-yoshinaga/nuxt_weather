@@ -41,6 +41,7 @@
 ## 更新の自動化
 
 - npm と GitHub Actions は Dependabot が毎週 `develop` へ PR を作る。Node の新しい LTS は `.github/workflows/node-lts.yml` が毎週調べ、Issue で知らせる。どちらも自動では取り込まない。
+- 公開リポジトリの定期実行は、60 日動きがないと GitHub が自動で止める。久しぶりに触るときは `gh workflow list --all` で `Node LTS check` が `active` か見て、止まっていたら `gh workflow enable node-lts.yml` で戻す。
 
 ## 既知の負債
 
