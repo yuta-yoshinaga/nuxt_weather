@@ -1,7 +1,9 @@
 import { defineVitestConfig } from '@nuxt/test-utils/config'
+import { configDefaults } from 'vitest/config'
 
 export default defineVitestConfig({
   test: {
+    exclude: [...configDefaults.exclude, 'e2e/**'],
     environment: 'nuxt',
     environmentOptions: {
       nuxt: { domEnvironment: 'happy-dom' }
