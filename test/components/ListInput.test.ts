@@ -61,7 +61,7 @@ describe('ListInput', () => {
 
   it('keeps the selection when remounted after the detail view', async () => {
     const store = useWeatherStore()
-    store.setCurPref('大阪府')
+    store.curPref = '大阪府'
     store.setCurCity('270000')
     const wrapper = mount(ListInput)
     await wrapper.vm.$nextTick()
@@ -72,7 +72,7 @@ describe('ListInput', () => {
 
   it('disables fetching while loading', async () => {
     const store = useWeatherStore()
-    store.setCurPref('大阪府')
+    store.curPref = '大阪府'
     store.setCurCity('270000')
     const wrapper = mount(ListInput)
     expect(wrapper.get('button').attributes('disabled')).toBeUndefined()

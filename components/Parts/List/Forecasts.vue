@@ -9,7 +9,7 @@
           class="column"
         >
           <PartsCommonBox cur-title="予報日">
-            <button class="button is-link" type="button" @click="daysChange(forecast.date)">
+            <button class="button is-link" type="button" @click="openDetail(forecast.date)">
               {{ forecast.date }}
             </button>
           </PartsCommonBox>
@@ -22,11 +22,5 @@
 <script setup lang="ts">
 import { useWeather } from '@/composables/useWeather'
 
-const { weather, setCurrentView, setSelectedDate } = useWeather()
-
-const daysChange = (date: string) => {
-  setSelectedDate(date)
-  setCurrentView('detail')
-  // scrollTo(0, 0); // Nuxt 3 handles scroll behavior by default, or can be configured
-}
+const { weather, openDetail } = useWeather()
 </script>

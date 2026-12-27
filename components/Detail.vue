@@ -1,6 +1,6 @@
 <template>
   <div>
-    <button class="button is-link" @click="prev()">
+    <button class="button is-link" @click="openList()">
       戻る
     </button>
     <PartsDetailHead />
@@ -18,7 +18,7 @@
       cur-title="天気アイコン"
       :cur-propaty="currentForecastImage"
     />
-    <button class="button is-link" @click="prev()">
+    <button class="button is-link" @click="openList()">
       戻る
     </button>
   </div>
@@ -29,7 +29,7 @@ import { computed } from 'vue'
 import { useWeather } from '@/composables/useWeather'
 import type { BoxContent } from '@/types/box'
 
-const { selectedDate, setCurrentView, getCurForecast } = useWeather()
+const { selectedDate, openList, getCurForecast } = useWeather()
 
 const currentForecast = computed(() => {
   if (selectedDate.value) {
@@ -45,9 +45,4 @@ const currentForecastImage = computed(() => {
   }
   return ''
 })
-
-const prev = () => {
-  setCurrentView('list')
-  // scrollTo(0, 0); // Nuxt 3 handles scroll behavior by default, or can be configured
-}
 </script>

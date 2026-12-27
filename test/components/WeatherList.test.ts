@@ -40,7 +40,7 @@ describe('weather screens', () => {
   })
 
   it('renders API values as text and rejects unsafe links in the list', async () => {
-    const wrapper = await mountSuspended(List)
+    const wrapper = await mountSuspended(List, { route: '/' })
     await vi.waitFor(() => expect(useWeatherStore().weather).not.toBeNull())
     expect(wrapper.html()).not.toContain('<parts-')
     expect(wrapper.find('img[onerror]').exists()).toBe(false)
@@ -51,14 +51,13 @@ describe('weather screens', () => {
   })
 
   it('changes to the selected forecast and renders detail weather as text', async () => {
-    const wrapper = await mountSuspended(List)
+    const wrapper = await mountSuspended(List, { route: '/' })
     const store = useWeatherStore()
     await vi.waitFor(() => expect(store.weather).not.toBeNull())
     await wrapper.get('button.button.is-link').trigger('click')
-    expect(store.selectedDate).toBe('2026-12-26')
-    expect(store.currentView).toBe('detail')
+    await vi.waitFor(() => expect(useRoute().query.date).toBe('2026-12-26'))
 
-    const detail = await mountSuspended(Detail)
+    const detail = await mountSuspended(Detail, { route: '/?date=2026-12-26' })
     expect(detail.html()).not.toContain('<parts-')
     expect(detail.find('img[onerror]').exists()).toBe(false)
     expect(detail.text()).toContain(hostile)
@@ -106,10 +105,10 @@ describe('weather screens', () => {
   it('switches the page between the list and detail views', async () => {
     const pinia = createPinia()
     setActivePinia(pinia)
-    const wrapper = await mountSuspended(IndexPage, { global: { plugins: [pinia] } })
+    const wrapper = await mountSuspended(IndexPage, { global: { plugins: [pinia] }, route: '/' })
     expect(wrapper.find('h1').text()).toBe('天気予報')
 
-    useWeatherStore().setCurrentView('detail')
+    await navigateTo({ query: { date: '2026-12-26' } })
     await vi.waitFor(() => expect(wrapper.find('button').text()).toBe('戻る'))
     await wrapper.get('button').trigger('click')
     await vi.waitFor(() => expect(wrapper.find('h1').text()).toBe('天気予報'))
@@ -118,8 +117,7 @@ describe('weather screens', () => {
   it('renders all forecast details and returns to the list', async () => {
     const store = useWeatherStore()
     store.weather = makeWeather()
-    store.selectedDate = '2026-12-26'
-    const wrapper = await mountSuspended(Detail)
+    const wrapper = await mountSuspended(Detail, { route: '/?date=2026-12-26' })
 
     expect(wrapper.text()).toContain('2026-12-26')
     expect(wrapper.text()).toContain('詳細な天気情報')
@@ -132,7 +130,7 @@ describe('weather screens', () => {
     expect(wrapper.get('img').attributes('src')).toBe('https://example.test/sun.png')
 
     await wrapper.get('button').trigger('click')
-    expect(store.currentView).toBe('list')
+    await vi.waitFor(() => expect(useRoute().query.date).toBeUndefined())
   })
 
   it('handles no selected date and null temperatures', async () => {
@@ -144,12 +142,11 @@ describe('weather screens', () => {
       forecast.temperature.max.celsius = null
     }
     store.weather = weather
-    const wrapper = await mountSuspended(Detail)
+    const wrapper = await mountSuspended(Detail, { route: '/' })
     expect(() => wrapper.text()).not.toThrow()
 
-    store.selectedDate = '2026-12-26'
-    await wrapper.vm.$nextTick()
-    expect(wrapper.text()).toContain('最低気温')
-    expect(wrapper.text()).toContain('最高気温')
+    const selectedDetail = await mountSuspended(Detail, { route: '/?date=2026-12-26' })
+    expect(selectedDetail.text()).toContain('最低気温')
+    expect(selectedDetail.text()).toContain('最高気温')
   })
 })

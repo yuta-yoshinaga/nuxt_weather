@@ -62,6 +62,87 @@ test('日付詳細を表示し、戻ると選択が残る', async ({ page }) => 
   await expect(page.locator('select').nth(1)).toHaveValue('130010')
 })
 
+test('履歴の戻ると進むで日付詳細を移動し、天気を再取得しない', async ({ page }) => {
+  const apiRequests: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('/api/forecast')) {
+      apiRequests.push(request.url())
+    }
+  })
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: '取得' })).toBeEnabled()
+  await page.locator('select').nth(0).selectOption({ label: '香川県' })
+  await page.locator('select').nth(1).selectOption('370000')
+  await page.getByRole('button', { name: '取得' }).click()
+  await expect(page.getByText('370000の天気')).toBeVisible()
+  await expect.poll(() => apiRequests.length).toBe(2)
+
+  await page.getByRole('button', { name: '2026-12-27' }).click()
+  await expect(page).toHaveURL(/\?date=2026-12-27$/)
+  await expect(page.getByText('天気アイコン')).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('button', { name: '2026-12-27' })).toBeVisible()
+  await expect(page).not.toHaveURL(/date=/)
+  await expect(page.locator('select').nth(0)).toHaveValue('香川県')
+  await expect(page.locator('select').nth(1)).toHaveValue('370000')
+  await expect.poll(() => apiRequests.length).toBe(2)
+  await page.goForward()
+  await expect(page).toHaveURL(/\?date=2026-12-27$/)
+  await expect(page.getByText('天気アイコン')).toBeVisible()
+  await expect.poll(() => apiRequests.length).toBe(2)
+})
+
+test('詳細の戻るボタンは一覧へ戻し、ブラウザの戻るで詳細に戻れる', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: '2026-12-27' }).click()
+  await expect(page).toHaveURL(/\?date=2026-12-27$/)
+  await page.getByRole('button', { name: '戻る' }).first().click()
+  await expect(page.getByRole('button', { name: '2026-12-27' })).toBeVisible()
+  await expect(page).not.toHaveURL(/date=/)
+  await page.goBack()
+  await expect(page.getByText('天気アイコン')).toBeVisible()
+  await expect(page).toHaveURL(/\?date=2026-12-27$/)
+})
+
+test('詳細を開いた後に取得が失敗したら一覧に戻り、次の成功で詳細に飛ばない', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: '取得' })).toBeEnabled()
+  let failing = true
+  let release = () => {}
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/forecast*', async (route) => {
+    if (!failing) {
+      return route.fallback()
+    }
+    await held
+    return route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '' })
+  })
+  await page.getByRole('button', { name: '取得' }).click()
+  await page.getByRole('button', { name: '2026-12-27' }).click()
+  await expect(page.getByText('天気アイコン')).toBeVisible()
+  release()
+
+  await expect(page.getByRole('alert')).toHaveCount(1)
+  await expect(page).not.toHaveURL(/date=/)
+  failing = false
+  await page.getByRole('button', { name: '取得' }).click()
+  await expect(page.getByText('130010の天気')).toBeVisible()
+  await expect(page.getByText('天気アイコン')).toHaveCount(0)
+})
+
+for (const query of ['date=2026-12-27', 'date=abc', 'date=a&date=b']) {
+  test(`無効または未取得の日付 ${query} は URL から消して一覧を保つ`, async ({ page }) => {
+    await page.goto(`/?${query}`)
+    await expect(page.getByRole('button', { name: '取得' })).toBeEnabled()
+    await expect(page).not.toHaveURL(/date=/)
+    await expect(page.getByRole('button', { name: /^2026-12-/ })).toHaveCount(3)
+    await expect(page.getByText('130010の天気')).toBeVisible()
+    await expect(page.getByRole('button', { name: /^2026-12-/ })).toHaveCount(3)
+  })
+}
+
 test('一覧の外部リンクと著作権画像を表示する', async ({ page }) => {
   await page.goto('/')
 
