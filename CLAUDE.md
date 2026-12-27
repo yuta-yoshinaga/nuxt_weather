@@ -37,3 +37,7 @@
 
 - `package.json` の `overrides` で `@vercel/nft` 配下の `tar` を 8 系に上げ、脆弱性の報告を消している。`node-pre-gyp` は `tar` 7 までが前提で、8 では展開処理が動かないが、nft はその処理を使わない。`node-pre-gyp` が `tar` 8 に対応したら外す。
 - 同じ `overrides` で `js-beautify` の `glob` を 14 系に、`editorconfig` と `readdir-glob` の `minimatch` を 11 系に上げ、脆弱性の報告を消している。それぞれの親パッケージが修正版 (`glob` 14.0.6 以降、`minimatch` 11.0.8 以降) に対応したら外す。
+- 上げられずに保留しているメジャー更新 (2026-12-27 に試した結果)。条件がそろったら上げる。
+  - TypeScript 7: `vue-tsc` と `typescript-eslint` が起動時に落ちる。`typescript-eslint` の peer が 7 を含み、`vue-tsc` が 7 で動くようになったら上げる。
+  - sass 2: ビルドは通るが、Vite の peer が `sass ^1.70.0` で範囲外になる。Vite の peer が 2 を含んだら上げる。
+  - Nuxt 5: alpha のみ。安定版が出たら上げる。
