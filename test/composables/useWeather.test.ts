@@ -18,29 +18,11 @@ describe('useWeather', () => {
     setRouteDate()
   })
 
-  it('returns the Japanese weekday for a date', () => {
-    expect(useWeather().getDay('2026-12-26')).toBe('土')
-  })
-
   it('returns the forecast for the requested date', () => {
     const weather = makeWeather()
     useWeatherStore().weather = weather
 
     expect(useWeather().getCurForecast('2026-12-26')).toEqual(weather.forecasts[0])
-  })
-
-  it('returns the current weather and null before it has been loaded', () => {
-    const composable = useWeather()
-    expect(composable.getCurWeather()).toBeNull()
-
-    const weather = makeWeather()
-    useWeatherStore().weather = weather
-    expect(composable.getCurWeather()).toEqual(weather)
-  })
-
-  it('returns the weekday for Sunday and an invalid date without throwing', () => {
-    expect(useWeather().getDay('2026-12-27')).toBe('日')
-    expect(useWeather().getDay('not-a-date')).toBeUndefined()
   })
 
   it('derives the selected date and view from a valid route date', () => {

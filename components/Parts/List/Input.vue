@@ -39,7 +39,7 @@ import { computed } from 'vue'
 import { useWeather } from '@/composables/useWeather'
 import { INFO_TBL } from '@/utils/consts'
 
-const { loading, curPref, curCity, setCurCity, setCitys, fetchWeather, setCity: setStoreCity } = useWeather()
+const { loading, curPref, curCity, setCurCity, fetchWeather, setCity: setStoreCity } = useWeather()
 
 const btnClass = computed(() => {
   return {
@@ -59,11 +59,7 @@ const filteredCitys = computed(() => {
 })
 
 const prefChange = () => {
-  const selectedPref = INFO_TBL.prefs.find(pref => pref.name === curPref.value)
-  if (selectedPref) {
-    setCitys(selectedPref.citys)
-    setCurCity(null) // Reset city when prefecture changes
-  }
+  setCurCity(null)
 }
 
 const getWeather = () => {
