@@ -18,10 +18,11 @@ updates:
   - package-ecosystem: npm
     directory: /
     target-branch: develop
-    # Nuxt 4 / Vitest 5 / ESLint 10 / TypeScript 5.9 are migrated together.
-    # Ignore routine major updates; security update PRs are unaffected.
+    # 保留中の TypeScript 7 と sass 2 だけを止める。条件は CLAUDE.md の「既知の負債」に記載。
     ignore:
-      - dependency-name: "*"
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "sass"
         update-types: ["version-update:semver-major"]
     schedule:
       interval: weekly

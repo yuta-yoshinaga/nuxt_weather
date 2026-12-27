@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "e2e": "npm run build && playwright test",
+    "e2e:site": "playwright test -c playwright.site.config.ts",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
     "coverage": "vitest run --coverage",

@@ -25,7 +25,7 @@ Nuxt.jsで作成した天気予報取得アプリ
 
 ## Usage
 ### Install
-Node.js 24 と npm 11 が必要です。
+Node.js は `.node-version` の版、npm は 11 が必要です。
 
 ```sh
 git clone https://github.com/yuta-yoshinaga/nuxt_weather.git
