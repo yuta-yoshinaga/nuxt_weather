@@ -32,7 +32,7 @@ npm run dev
 ブラウザで `http://localhost:3000` を開きます。
 
 ### Build
-`npm run generate` で `.output/public` に静的ファイルが生成されます。`npm run e2e` でブラウザ試験を実行できます。
+`npm run build` で `.output/public` に静的ファイルが生成されます。`npm run e2e` でブラウザ試験を実行できます。
 
 ### Deploy
 - 静的配信の本番: https://nuxt-weather-static.onrender.com/ (`master`)
