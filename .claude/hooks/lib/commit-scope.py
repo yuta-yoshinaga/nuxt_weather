@@ -217,6 +217,35 @@ def scope(source, depth=0):
     return answer
 
 
+def bulk_add(args):
+    """Whether `git add` takes in the whole worktree.
+
+    -A with a path is no wider than adding that path, so only the bare form counts.
+    Redirections are not paths: `git add -A 2>/dev/null` still adds everything.
+    """
+    everything = False
+    paths = []
+    options = True
+    i = 0
+    while i < len(args):
+        arg = args[i]
+        redirect = re.match(r"^\d*(?:>>?|<)&?", arg)
+        if redirect:
+            i += 1 if arg[redirect.end() :] else 2
+            continue
+        if options and arg == "--":
+            options = False
+        elif options and arg.startswith("-"):
+            if arg in ("-A", "--all") or (not arg.startswith("--") and "A" in arg[1:]):
+                everything = True
+        else:
+            paths.append(arg)
+        i += 1
+    if any(path in (".", "./", ":/") for path in paths):
+        return True
+    return everything and (not paths or any(path in ("*", "..", "../") for path in paths))
+
+
 def bulk(source):
     try:
         for segment, start in commands(tokenize(source)):
@@ -224,16 +253,8 @@ def bulk(source):
             if not call:
                 continue
             sub, args, _ = call
-            if sub == "add":
-                for arg in args:
-                    if arg.startswith("-"):
-                        if arg in ("-A", "--all", "-u", "--update"):
-                            if arg in ("-A", "--all"):
-                                return True
-                        elif not arg.startswith("--") and "A" in arg[1:]:
-                            return True
-                    elif arg in (".", "./", ":/"):
-                        return True
+            if sub == "add" and bulk_add(args):
+                return True
             if sub == "checkout":
                 paths = args[args.index("--") + 1 :] if "--" in args else args
                 if any(a in (".", "./", ":/") for a in paths):
