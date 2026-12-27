@@ -5,17 +5,18 @@ import { useWeather } from '@/composables/useWeather'
 import { useWeatherStore } from '@/stores/weather'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 
-const { routeMock } = vi.hoisted((): { routeMock: { query: { date?: string | string[] } } } => ({ routeMock: { query: {} } }))
+const { routeMock } = vi.hoisted((): { routeMock: { query: { date?: string | string[], city?: string | string[] } } } => ({ routeMock: { query: {} } }))
 mockNuxtImport('useRoute', () => () => routeMock)
 
-const setRouteDate = (date?: string | string[]) => {
-  routeMock.query = date === undefined ? {} : { date }
+const setRouteDate = (date?: string | string[], city?: string | string[]) => {
+  routeMock.query = { ...(city === undefined ? {} : { city }), ...(date === undefined ? {} : { date }) }
 }
 
 describe('useWeather', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     setRouteDate()
+    localStorage.clear()
   })
 
   it('returns the forecast for the requested date', () => {
@@ -48,5 +49,13 @@ describe('useWeather', () => {
     useWeatherStore().weather = makeWeather()
     expect(useWeather().selectedDate.value).toBeNull()
     expect(useWeather().currentView.value).toBe('list')
+  })
+
+  it('hides a date when the URL city differs from the displayed weather city', () => {
+    const store = useWeatherStore()
+    store.weather = makeWeather()
+    store.weatherCity = '130010'
+    setRouteDate('2026-12-26', '370000')
+    expect(useWeather().selectedDate.value).toBeNull()
   })
 })

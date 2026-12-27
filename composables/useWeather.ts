@@ -6,16 +6,17 @@ export const useWeather = () => {
   const store = useWeatherStore()
   const route = useRoute()
 
-  const { weather, city, error, loading, curPref, curCity } = storeToRefs(store)
+  const { weather, city, weatherCity, hasFetched, error, loading, curPref, curCity } = storeToRefs(store)
   const selectedDate = computed<string | null>(() => {
     const date = route.query.date
-    return typeof date === 'string' && weather.value?.forecasts.some(forecast => forecast.date === date) ? date : null
+    const routeCity = route.query.city
+    return typeof date === 'string' && (routeCity === undefined || routeCity === weatherCity.value) && weather.value?.forecasts.some(forecast => forecast.date === date) ? date : null
   })
   const currentView = computed<'list' | 'detail'>(() => selectedDate.value ? 'detail' : 'list')
 
-  const { fetchWeather, setCity, setCurCity } = store
-  const openDetail = (date: string) => navigateTo({ query: { date } })
-  const openList = () => navigateTo({ query: {} })
+  const { fetchWeather, setCurCity, selectCity } = store
+  const openDetail = (date: string) => navigateTo({ query: { ...(weatherCity.value ? { city: weatherCity.value } : {}), date } })
+  const openList = () => navigateTo({ query: weatherCity.value ? { city: weatherCity.value } : {} })
 
   const getCurForecast = (date: string) => {
     return store.getForecastByDate(date)
@@ -25,6 +26,8 @@ export const useWeather = () => {
     // コンポーネントで使う state, getters, actions, ヘルパーを返す
     weather,
     city,
+    weatherCity,
+    hasFetched,
     currentView,
     error,
     loading,
@@ -34,8 +37,8 @@ export const useWeather = () => {
     fetchWeather,
     openDetail,
     openList,
-    setCity,
     setCurCity,
+    selectCity,
     getCurForecast
   }
 }

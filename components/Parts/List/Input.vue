@@ -38,8 +38,9 @@
 import { computed } from 'vue'
 import { useWeather } from '@/composables/useWeather'
 import { INFO_TBL } from '@/utils/consts'
+import { findCity, saveCity } from '@/utils/city'
 
-const { loading, curPref, curCity, setCurCity, fetchWeather, setCity: setStoreCity } = useWeather()
+const { loading, curPref, curCity, weatherCity, setCurCity, fetchWeather, selectCity } = useWeather()
 
 const btnClass = computed(() => {
   return {
@@ -62,10 +63,13 @@ const prefChange = () => {
   setCurCity(null)
 }
 
-const getWeather = () => {
+const getWeather = async () => {
   if (curCity.value) {
-    setStoreCity(curCity.value) // Update the main city in the store
-    fetchWeather(curCity.value)
+    const selected = findCity(curCity.value)
+    if (!selected) { return }
+    selectCity(selected)
+    await fetchWeather(selected.id)
+    if (weatherCity.value === selected.id) { saveCity(selected.id) }
   }
 }
 </script>
