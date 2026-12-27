@@ -1,10 +1,24 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import Box from '@/components/Parts/Common/Box.vue'
+import BoxWrap from '@/components/Parts/Common/BoxWrap.vue'
 
 const hostileText = '<img src=x onerror=alert(1)>'
 
 describe('Box', () => {
+  it('uses a paragraph for a non-control label', () => {
+    const wrapper = mount(Box, { props: { curTitle: 'title' } })
+    expect(wrapper.get('.label').element.tagName).toBe('P')
+  })
+
+  it('uses h2 by default and supports h3 for wrapped headings', () => {
+    const props = { label: 'group', elements: [{ title: 'item', propaty: 'value' }] }
+    const defaultHeading = mount(BoxWrap, { props })
+    const nestedHeading = mount(BoxWrap, { props: { ...props, headingLevel: 'h3' } })
+    expect(defaultHeading.get('.label').element.tagName).toBe('H2')
+    expect(nestedHeading.get('.label').element.tagName).toBe('H3')
+  })
+
   it('renders strings as text', () => {
     const wrapper = mount(Box, { props: { curTitle: 'title', curPropaty: hostileText } })
     expect(wrapper.find('img').exists()).toBe(false)

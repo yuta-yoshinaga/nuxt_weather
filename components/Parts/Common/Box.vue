@@ -1,7 +1,9 @@
 <template>
   <div class="box">
     <div class="field">
-      <label class="label">{{ curTitle }}</label>
+      <p class="label">
+        {{ curTitle }}
+      </p>
       <div class="control">
         <slot>
           <template v-if="typeof curPropaty === 'string' || curPropaty === null">

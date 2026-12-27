@@ -1,7 +1,9 @@
 <template>
   <div class="box">
     <div class="field">
-      <label class="label">都道府県天気予報の予報日毎の配列</label>
+      <h2 class="label">
+        日ごとの予報
+      </h2>
       <div class="control columns">
         <div
           v-for="(forecast, index) in weather?.forecasts"

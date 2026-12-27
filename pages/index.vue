@@ -1,11 +1,11 @@
 <template>
   <div>
-    <component :is="activeComponent" />
+    <component :is="activeComponent" :focus-on-mount="focusOnMount" :return-date="returnDate" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useWeather } from '@/composables/useWeather'
 import { correctQuery, loadSavedCity, resolveInitialCity } from '@/utils/city'
 
@@ -36,5 +36,16 @@ const DetailComponent = defineAsyncComponent(() => import('@/components/Detail.v
 // currentView の値に応じて表示するコンポーネントを切り替える
 const activeComponent = computed(() => {
   return currentView.value === 'detail' ? DetailComponent : ListComponent
+})
+
+const focusOnMount = ref(false)
+const returnDate = ref<string | null>(null)
+
+// 画面の切り替えで押したボタンが消えるので、次の画面にフォーカス先を渡す。
+// 最初の取得で共有 URL の詳細に切り替わるときは、利用者の操作ではないので動かさない。
+watch([currentView, selectedDate, hasFetched], ([view], [previousView, previousDate, wasFetched]) => {
+  if (view === previousView) { return }
+  focusOnMount.value = wasFetched
+  returnDate.value = view === 'list' ? previousDate : null
 })
 </script>

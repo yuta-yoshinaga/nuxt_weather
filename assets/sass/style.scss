@@ -23,3 +23,7 @@
 .summary-weather img {
   flex: 0 0 auto;
 }
+
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
