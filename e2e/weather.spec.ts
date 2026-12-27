@@ -641,3 +641,39 @@ test.describe('登録した地域', () => {
     })
   }
 })
+
+test.describe('押しやすさと要約の並び', () => {
+  test('幅 375px で一覧と詳細のボタンと選択欄が高さ 44px 以上ある', async ({ page }) => {
+    const lowControls = () => page.locator('button, select').evaluateAll(elements => elements
+      .map(element => ({ name: element.textContent?.trim().slice(0, 20), height: element.getBoundingClientRect().height }))
+      .filter(({ height }) => height < 44))
+    await page.setViewportSize({ width: 375, height: 800 })
+    await page.goto('/')
+    await expect(page.getByText('130010の天気')).toBeVisible()
+    expect(await lowControls()).toEqual([])
+    await page.locator('.summary button').first().click()
+    await expect(page.getByRole('button', { name: '戻る' }).first()).toBeVisible()
+    expect(await lowControls()).toEqual([])
+  })
+
+  test('幅 375px で都道府県と地域、降水確率の 4 つの時間帯がそれぞれ横に並ぶ', async ({ page }) => {
+    const tops = (selector: string) => page.locator(selector).evaluateAll(elements => elements
+      .map(element => Math.round(element.getBoundingClientRect().top)))
+    await page.setViewportSize({ width: 375, height: 800 })
+    await page.goto('/')
+    await expect(page.locator('.summary .box').first()).toBeVisible()
+    expect(new Set(await tops('select')).size).toBe(1)
+    const periods = await tops('.summary .box:first-child li')
+    expect(periods.length).toBeGreaterThanOrEqual(4)
+    expect(new Set(periods.slice(0, 4)).size).toBe(1)
+  })
+
+  test('幅 1100px で取得ボタンと選択欄の高さがそろう', async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 800 })
+    await page.goto('/')
+    const select = await page.locator('#pref-select').boundingBox()
+    const button = await page.getByRole('button', { name: '取得', exact: true }).boundingBox()
+    if (!select || !button) { throw new Error('選択欄か取得ボタンの位置を取得できませんでした。') }
+    expect(Math.abs(select.y - button.y)).toBeLessThanOrEqual(1)
+  })
+})

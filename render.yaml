@@ -1,0 +1,42 @@
+# Render の Blueprint。同期は手動 (auto-sync は切ってある)。
+# branch を省くと Blueprint の枝が使われるので、必ず書く。
+services:
+  - type: web
+    name: nuxt-weather-static-dev
+    runtime: static
+    repo: https://github.com/yuta-yoshinaga/nuxt_weather
+    branch: develop
+    autoDeployTrigger: commit
+    buildCommand: npm ci --include=dev && npx nuxt generate
+    staticPublishPath: .output/public
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      # 「現在地から選ぶ」が使うので、geolocation は自分のサイトに許可する。
+      - path: /*
+        name: Permissions-Policy
+        value: geolocation=(self), camera=(), microphone=()
+
+  - type: web
+    name: nuxt-weather-static
+    runtime: static
+    repo: https://github.com/yuta-yoshinaga/nuxt_weather
+    branch: master
+    autoDeployTrigger: commit
+    buildCommand: npm ci --include=dev && npx nuxt generate
+    staticPublishPath: .output/public
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      # 「現在地から選ぶ」が使うので、geolocation は自分のサイトに許可する。
+      - path: /*
+        name: Permissions-Policy
+        value: geolocation=(self), camera=(), microphone=()
