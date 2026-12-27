@@ -8,7 +8,7 @@
 - `npm run dev` は開発サーバー、`npm run preview` は生成物のプレビュー、`npm run start` は本番サーバー。
 - `npm run lint`、`npm run typecheck`、`npm run test`、`npm run build` を使う。`npm run smoke` はビルド後のサーバーを起動し、トップページが 200 を返すかを確かめる。
 - `npm run e2e` は静的生成後に Playwright のブラウザ試験を実行する。初回は `npx playwright install --only-shell chromium` でブラウザを入れる。
-- Docker の起動手順は `README.md` を参照。
+- 本番は Render の Static Site (`npx nuxt generate` の `.output/public`)。`Dockerfile` は以前からの Docker 版サービスが使うので、止めるまで消さない。
 
 ## 構成
 

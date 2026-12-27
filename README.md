@@ -18,18 +18,25 @@ Nuxt.jsで作成した天気予報取得アプリ
 
 ## Usage
 ### Install
+Node.js 24 と npm 11 が必要です。
+
 ```sh
 git clone https://github.com/yuta-yoshinaga/nuxt_weather.git
 cd nuxt_weather
-docker-compose up -d
+npm ci
+npm run dev
 ```
 
-### Deploy
-[render live](https://nuxt-weather.onrender.com/)
-[render dev](https://nuxt-weather-dev.onrender.com/)
+ブラウザで `http://localhost:3000` を開きます。
 
-## Future Releases
-Vue3に対応させたい。
+### Build
+`npm run generate` で `.output/public` に静的ファイルが生成されます。`npm run e2e` でブラウザ試験を実行できます。
+
+### Deploy
+- 静的配信の本番: https://nuxt-weather-static.onrender.com/ (`master`)
+- 静的配信の開発: https://nuxt-weather-static-dev.onrender.com/ (`develop`)
+- 以前からの Docker の本番: https://nuxt-weather.onrender.com/ (移行が済むまで併用)
+- 以前からの Docker の開発: https://nuxt-weather-dev.onrender.com/ (移行が済むまで併用)
 
 ## Contribution
 1. Fork it
