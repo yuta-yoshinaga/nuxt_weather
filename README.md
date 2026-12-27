@@ -35,8 +35,7 @@ npm run dev
 ### Deploy
 - 静的配信の本番: https://nuxt-weather-static.onrender.com/ (`master`)
 - 静的配信の開発: https://nuxt-weather-static-dev.onrender.com/ (`develop`)
-- 以前からの Docker の本番: https://nuxt-weather.onrender.com/ (移行が済むまで併用)
-- 以前からの Docker の開発: https://nuxt-weather-dev.onrender.com/ (移行が済むまで併用)
+- 以前の Docker 版は停止済み (2026-12-27)。再開時に必要な `Dockerfile` と `docker-compose.yml` は残しています。
 
 ## Contribution
 1. Fork it
