@@ -35,12 +35,14 @@
 - 統合ブランチは `develop`。そこから `feature/` ブランチを作る。
 - Conventional Commits を使う。commit、push、merge はユーザーが指示した場合だけ行う。
 - `.claude/hooks/` の PreToolUse(Bash): `bulk-add-guard` (広範囲 add 拒否)、`git-restore-guard` (未コミット変更を捨てる復元拒否)、`proc-kill-guard`、`unquoted-heredoc-backtick-guard`、`worktree-branch-guard`、`commit-sanity`、`npm-gate` (commit 時に lint/typecheck/test を並列実行)。PostToolUse: `eslint-fix`。
-- hook は `jq` と `python3` を必要とする。自己試験: `for t in .claude/hooks/*.test.sh; do bash "$t" || exit 1; done`。
+- hook は `jq` と `python3` を必要とする。自己試験: `for t in .claude/hooks/*.test.sh .claude/skills/*/scripts/*.test.sh; do bash "$t" || exit 1; done`。
 - `master` への push は `.github/workflows/release-tag.yml` が版上げとリリースを行う。
+- 本番へのリリースは `/release` (`.claude/skills/release/`) の手順で行う。
 
 ## 更新の自動化
 
 - npm と GitHub Actions は Dependabot が毎週 `develop` へ PR を作る。Node の新しい LTS は `.github/workflows/node-lts.yml` が毎週調べ、Issue で知らせる。どちらも自動では取り込まない。
+- 公開リポジトリの定期実行は、60 日動きがないと GitHub が自動で止める。久しぶりに触るときは `gh workflow list --all` で `Node LTS check` が `active` か見て、止まっていたら `gh workflow enable node-lts.yml` で戻す。
 
 ## 既知の負債
 
