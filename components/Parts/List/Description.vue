@@ -1,6 +1,6 @@
 <template>
   <PartsCommonBoxWrap
-    label="天気概況文"
+    label="天気の概況"
     :elements="elements"
     :is-colums="false"
   />
@@ -19,11 +19,11 @@ const elements = computed(() => {
   }
   return [
     {
-      title: '天気概況文の発表時刻',
+      title: '発表時刻',
       propaty: curWeather.description.publicTimeFormatted
     },
     {
-      title: '天気概況文',
+      title: '概況文',
       propaty: curWeather.description.text
     }
   ]

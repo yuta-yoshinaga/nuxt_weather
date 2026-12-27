@@ -231,6 +231,45 @@ test('日付詳細を表示し、戻ると選択が残る', async ({ page }) => 
   await expect(page.locator('select').nth(1)).toHaveValue('130010')
 })
 
+test('画面切替後に見出しと直前の日付の詳細ボタンへフォーカスする', async ({ page }) => {
+  await page.goto('/')
+  await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe('BODY')
+  await page.getByRole('button', { name: '2026-12-27' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  await page.getByRole('button', { name: '戻る' }).first().click()
+  await expect(page.getByRole('button', { name: '12月27日(日)の詳細' })).toBeFocused()
+  await page.goto('/')
+  await page.getByRole('button', { name: '2026-12-26' }).click()
+  // 履歴に詳細が積まれる前に戻ると、前のページの読み直しになる。
+  await expect(page.getByRole('heading', { level: 1, name: '東京都 東京の天気' })).toBeFocused()
+  await page.goBack()
+  await expect(page.getByRole('button', { name: '12月26日(土)の詳細' })).toBeFocused()
+  await expect(page.locator('label:not([for])')).toHaveCount(0)
+  await page.getByRole('button', { name: '12月27日(日)の詳細' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(page.getByRole('button', { name: '戻る' }).first()).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: '12月27日(日)の詳細' })).toBeFocused()
+})
+
+test('初期表示と共有された詳細 URL は body にフォーカスを残す', async ({ page }) => {
+  await page.goto('/')
+  await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe('BODY')
+  await page.goto('/?city=370000&date=2026-12-27')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe('BODY')
+  await expect(page.locator('label:not([for])')).toHaveCount(0)
+})
+
+test('日付だけの URL で一覧になった後も、最初に開いた詳細の見出しへフォーカスする', async ({ page }) => {
+  await page.goto('/?date=2026-12-27')
+  await expect(page).toHaveURL(/\?city=130010$/)
+  await page.getByRole('button', { name: '12月27日(日)の詳細' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: '東京都 東京の天気' })).toBeFocused()
+})
+
 test('履歴の戻ると進むで日付詳細を移動し、天気を再取得しない', async ({ page }) => {
   const apiRequests: string[] = []
   page.on('request', (request) => {

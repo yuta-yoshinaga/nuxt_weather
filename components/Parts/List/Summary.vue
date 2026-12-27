@@ -22,7 +22,7 @@
               {{ period.label }} {{ displayValue(forecast.chanceOfRain[period.key]) }}
             </li>
           </ul>
-          <button class="button is-small mt-3" type="button" :aria-label="`${formatForecastDate(forecast.date)}の詳細`" @click="openDetail(forecast.date)">
+          <button class="button is-small mt-3" type="button" :data-forecast-date="forecast.date" :aria-label="`${formatForecastDate(forecast.date)}の詳細`" @click="openDetail(forecast.date)">
             詳細
           </button>
         </article>

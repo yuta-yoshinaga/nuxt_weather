@@ -31,12 +31,12 @@ const elements = computed<{ title: string, propaty: BoxContent }[]>(() => {
       propaty: curWeather.publishingOffice
     },
     {
-      title: 'タイトル・見出し',
+      title: '予報のタイトル',
       propaty: curWeather.title
     },
     {
       title:
-        'リクエストされたデータの地域に該当する気象庁 HP の天気予報のURL',
+        '気象庁の天気予報ページ',
       propaty: curWeather.link ? { type: 'link', href: curWeather.link } : ''
     }
   ]

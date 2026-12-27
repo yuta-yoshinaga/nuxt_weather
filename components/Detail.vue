@@ -3,7 +3,7 @@
     <button class="button is-link" @click="openList()">
       戻る
     </button>
-    <h1 v-if="weather" class="title mt-4">
+    <h1 v-if="weather" tabindex="-1" class="title mt-4">
       {{ weather.location.prefecture }} {{ weather.location.city }}の天気
     </h1>
     <PartsDetailHead />
@@ -28,11 +28,18 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, onMounted } from 'vue'
 import { useWeather } from '@/composables/useWeather'
 import type { BoxContent } from '@/types/box'
 
 const { selectedDate, openList, getCurForecast, weather } = useWeather()
+const props = defineProps<{ focusOnMount?: boolean }>()
+
+onMounted(() => {
+  if (props.focusOnMount) {
+    void nextTick(() => document.querySelector<HTMLHeadingElement>('h1[tabindex="-1"]')?.focus())
+  }
+})
 
 const currentForecast = computed(() => {
   if (selectedDate.value) {

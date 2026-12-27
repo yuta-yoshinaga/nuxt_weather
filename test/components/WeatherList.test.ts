@@ -50,6 +50,24 @@ describe('weather screens', () => {
     expect(wrapper.text().split('javascript:alert(1)')).toHaveLength(3 + 1)
   })
 
+  it('uses clear headings and removes labels that are not connected to controls', async () => {
+    const wrapper = await mountSuspended(List, { route: '/' })
+    await vi.waitFor(() => expect(useWeatherStore().weather).not.toBeNull())
+    expect(wrapper.findAll('label:not([for])')).toHaveLength(0)
+    expect(wrapper.get('.summary h2').text()).toContain('東京都 東京の天気')
+    expect(wrapper.get('.summary h2').element.tagName).toBe('H2')
+    expect(wrapper.get('.summary button[aria-label="12月26日(土)の詳細"]').attributes('data-forecast-date')).toBe('2026-12-26')
+    for (const text of ['予報のタイトル', '気象庁の天気予報ページ', '天気の概況', '発表時刻', '概況文', '日ごとの予報', '予報の対象地域', 'データの提供元', '著作権表示', '提供元の URL', '提供元のロゴ', '元になっている気象データ', 'リンク', '名称', '説明']) {
+      expect(wrapper.text()).toContain(text)
+    }
+    expect(wrapper.get('.summary').element.compareDocumentPosition(wrapper.get('h2.label').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('focuses the list heading when no previous forecast date is available', async () => {
+    const wrapper = await mountSuspended(List, { route: '/', props: { focusOnMount: true, returnDate: null }, attachTo: document.body })
+    await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.get('h1[tabindex="-1"]').element))
+    wrapper.unmount()
+  })
   it('changes to the selected forecast and renders detail weather as text', async () => {
     const wrapper = await mountSuspended(List, { route: '/' })
     const store = useWeatherStore()
@@ -119,11 +137,14 @@ describe('weather screens', () => {
     store.weather = makeWeather()
     const wrapper = await mountSuspended(Detail, { route: '/?date=2026-12-26' })
 
+    expect(wrapper.findAll('label:not([for])')).toHaveLength(0)
+    expect(wrapper.text()).toContain('今日・明日・明後日の別')
+    expect(wrapper.text()).toContain('天気')
     expect(wrapper.text()).toContain('2026-12-26')
     expect(wrapper.text()).toContain('詳細な天気情報')
     expect(wrapper.text()).toContain('晴れ')
     // 値だけを探すと日付や降水確率の数字にも当たるので、見出しの箱ごとに確かめる。
-    const boxText = (label: string) => wrapper.findAll('.box').find(box => box.get('label').text() === label)?.text()
+    const boxText = (label: string) => wrapper.findAll('.box').find(box => box.get('.label').text() === label)?.text()
     expect(boxText('最高気温')).toMatch(/摂氏 \(°C\)\s*18\s*華氏 \(°F\)\s*64\.4/)
     expect(boxText('最低気温')).toMatch(/摂氏 \(°C\)\s*10\s*華氏 \(°F\)\s*50/)
     expect(wrapper.text()).toContain('10%')

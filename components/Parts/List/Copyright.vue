@@ -1,7 +1,9 @@
 <template>
   <div class="box">
     <div class="field">
-      <label class="label">copyright</label>
+      <h2 class="label">
+        データの提供元
+      </h2>
       <div class="control">
         <PartsCommonBox
           v-for="(element, index) in copyrightInfo.elements"
@@ -10,9 +12,10 @@
           :cur-propaty="element.propaty"
         />
         <PartsCommonBoxWrap
-          label="天気予報 API（livedoor天気互換）で使用している気象データの配信元（気象庁）"
+          label="元になっている気象データ"
           :elements="copyrightSrcInfo.elements"
           :is-colums="true"
+          heading-level="h3"
         />
       </div>
     </div>
@@ -34,15 +37,15 @@ const copyrightInfo = computed<{ elements: { title: string, propaty: BoxContent 
   return {
     elements: [
       {
-        title: 'コピーライトの文言',
+        title: '著作権表示',
         propaty: curWeather.copyright.title
       },
       {
-        title: '天気予報 API（livedoor 天気互換）の URL',
+        title: '提供元の URL',
         propaty: curWeather.copyright.link ? { type: 'link', href: curWeather.copyright.link } : ''
       },
       {
-        title: '天気予報 API（livedoor 天気互換）のアイコン',
+        title: '提供元のロゴ',
         propaty: curWeather.copyright.image
           ? {
               type: 'image',
@@ -66,15 +69,15 @@ const copyrightSrcInfo = computed<{ elements: { title: string, propaty: BoxConte
   return {
     elements: [
       {
-        title: 'link',
+        title: 'リンク',
         propaty: provider.link ? { type: 'link', href: provider.link } : ''
       },
       {
-        title: 'name',
+        title: '名称',
         propaty: provider.name
       },
       {
-        title: 'note',
+        title: '説明',
         propaty: provider.note
       }
     ]
