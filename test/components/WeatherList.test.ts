@@ -138,16 +138,12 @@ describe('weather screens', () => {
     const wrapper = await mountSuspended(Detail, { route: '/?date=2026-12-26' })
 
     expect(wrapper.findAll('label:not([for])')).toHaveLength(0)
-    expect(wrapper.text()).toContain('今日・明日・明後日の別')
-    expect(wrapper.text()).toContain('天気')
-    expect(wrapper.text()).toContain('2026-12-26')
-    expect(wrapper.text()).toContain('詳細な天気情報')
+    expect(wrapper.get('h2').text()).toBe('今日 12月26日(土)')
+    expect(wrapper.text()).toContain('くわしい天気')
     expect(wrapper.text()).toContain('晴れ')
-    // 値だけを探すと日付や降水確率の数字にも当たるので、見出しの箱ごとに確かめる。
-    const boxText = (label: string) => wrapper.findAll('.box').find(box => box.get('.label').text() === label)?.text()
-    expect(boxText('最高気温')).toMatch(/摂氏 \(°C\)\s*18\s*華氏 \(°F\)\s*64\.4/)
-    expect(boxText('最低気温')).toMatch(/摂氏 \(°C\)\s*10\s*華氏 \(°F\)\s*50/)
-    expect(wrapper.text()).toContain('10%')
+    expect(wrapper.get('.summary-temperature').text()).toBe('最高 18℃ / 最低 10℃')
+    expect(wrapper.get('.forecast-fahrenheit').text()).toBe('華氏 最高 64.4°F / 最低 50°F')
+    expect(wrapper.get('.summary-rain').text()).toContain('10%')
     expect(wrapper.get('img').attributes('src')).toBe('https://example.test/sun.png')
 
     await wrapper.get('button').trigger('click')
@@ -155,6 +151,8 @@ describe('weather screens', () => {
   })
 
   it('handles no selected date and null temperatures', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
     const store = useWeatherStore()
     const weather = makeWeather()
     const forecast = weather.forecasts[0]
@@ -163,11 +161,10 @@ describe('weather screens', () => {
       forecast.temperature.max.celsius = null
     }
     store.weather = weather
-    const wrapper = await mountSuspended(Detail, { route: '/' })
+    const wrapper = await mountSuspended(Detail, { global: { plugins: [pinia] }, route: '/' })
     expect(() => wrapper.text()).not.toThrow()
 
-    const selectedDetail = await mountSuspended(Detail, { route: '/?date=2026-12-26' })
-    expect(selectedDetail.text()).toContain('最低気温')
-    expect(selectedDetail.text()).toContain('最高気温')
+    const selectedDetail = await mountSuspended(Detail, { global: { plugins: [pinia] }, route: '/?date=2026-12-26' })
+    expect(selectedDetail.get('.summary-temperature').text()).toBe('最高 — / 最低 —')
   })
 })
