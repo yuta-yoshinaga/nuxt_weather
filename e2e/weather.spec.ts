@@ -282,14 +282,22 @@ test('日付詳細を表示し、戻ると選択が残る', async ({ page }) => 
   await page.goto('/')
   await forecastButton(page, '2026-12-27').click()
 
-  await expect(page.getByText('2026-12-27')).toBeVisible()
-  await expect(page.getByText('明日', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: '明日 12月27日(日)' })).toBeVisible()
   await expect(page.getByText('晴れ').first()).toBeVisible()
-  await expect(page.getByAltText('晴れ')).toHaveAttribute('src', 'https://example.test/sun.png')
+  await expect(detailView(page).locator('img')).toHaveAttribute('src', 'https://example.test/sun.png')
   await page.getByRole('button', { name: '戻る' }).first().click()
   await expect(page.getByRole('button', { name: /^2026-12-/ })).toHaveCount(3)
   await expect(page.locator('select').nth(0)).toHaveValue('東京都')
   await expect(page.locator('select').nth(1)).toHaveValue('130010')
+})
+
+test('幅 375px の詳細で詳しい天気まで画面内に収まる', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.goto('/')
+  await forecastButton(page, '2026-12-27').click()
+  const factsHeading = page.getByRole('heading', { level: 2, name: 'くわしい天気' })
+  await expect(factsHeading).toBeInViewport()
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(1100)
 })
 
 test('画面切替後に見出しと直前の日付の詳細ボタンへフォーカスする', async ({ page }) => {
