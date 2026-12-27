@@ -12,7 +12,7 @@
 
 ## 構成
 
-- `pages/index.vue` が Pinia の `stores/weather.ts` にある表示状態を使い、`components/List.vue` と `components/Detail.vue` を切り替える。
+- `pages/index.vue` が URL の `?date=` で `components/List.vue` と `components/Detail.vue` を切り替え、該当日がなければ date を外す。
 - `composables/useWeather.ts` はコンポーネント共通処理、`types/weather.ts` は天気型、`utils/consts.ts` は定数。
 - `components/Parts/` は画面別の小さな部品、`assets/sass/` は Sass、`test/` は Vitest、`e2e/` は Playwright。
 - 天気 API は `https://weather.tsukumijima.net`（livedoor 天気互換、`nuxt.config.ts` の `runtimeConfig` で指定）。取得は store で `$fetch` を使う。試験では `mockNuxtImport` で `$fetch` を差し替えて外部通信を防ぐ。Nuxt 4 の自動 import は読み込み時に固定されるため、`vi.stubGlobal` は効かない。
