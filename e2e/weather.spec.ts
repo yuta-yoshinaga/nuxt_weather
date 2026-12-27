@@ -286,7 +286,7 @@ test('日付詳細を表示し、戻ると選択が残る', async ({ page }) => 
   await expect(page.getByText('晴れ').first()).toBeVisible()
   await expect(detailView(page).locator('img')).toHaveAttribute('src', 'https://example.test/sun.png')
   await page.getByRole('button', { name: '戻る' }).first().click()
-  await expect(page.getByRole('button', { name: /^2026-12-/ })).toHaveCount(3)
+  await expect(page.locator('.summary [data-forecast-date]')).toHaveCount(3)
   await expect(page.locator('select').nth(0)).toHaveValue('東京都')
   await expect(page.locator('select').nth(1)).toHaveValue('130010')
 })
@@ -414,11 +414,19 @@ for (const query of ['date=2026-12-27', 'date=abc', 'date=a&date=b']) {
     await page.goto(`/?${query}`)
     await expect(page.getByRole('button', { name: '取得' })).toBeEnabled()
     await expect(page).not.toHaveURL(/date=/)
-    await expect(page.getByRole('button', { name: /^2026-12-/ })).toHaveCount(3)
+    await expect(page.locator('.summary [data-forecast-date]')).toHaveCount(3)
     await expect(page.getByText('130010の天気')).toBeVisible()
-    await expect(page.getByRole('button', { name: /^2026-12-/ })).toHaveCount(3)
+    await expect(page.locator('.summary [data-forecast-date]')).toHaveCount(3)
   })
 }
+
+test('幅 375px で一覧の高さを抑え、横にはみ出さない', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.goto('/')
+  await expect(page.getByText('130010の天気')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(3400)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+})
 
 test('一覧の外部リンクと著作権画像を表示する', async ({ page }) => {
   await page.goto('/')

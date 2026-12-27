@@ -6,7 +6,7 @@ import List from '@/components/List.vue'
 import Detail from '@/components/Detail.vue'
 import IndexPage from '@/pages/index.vue'
 import ListError from '@/components/Parts/List/Error.vue'
-import Box from '@/components/Parts/Common/Box.vue'
+import Overview from '@/components/Parts/List/Overview.vue'
 import Input from '@/components/Parts/List/Input.vue'
 import { makeWeather } from '@/test/fixtures/weather'
 import { useWeatherStore } from '@/stores/weather'
@@ -57,10 +57,10 @@ describe('weather screens', () => {
     expect(wrapper.get('.summary h2').text()).toContain('東京都 東京の天気')
     expect(wrapper.get('.summary h2').element.tagName).toBe('H2')
     expect(wrapper.get('.summary button[aria-label="12月26日(土)の詳細"]').attributes('data-forecast-date')).toBe('2026-12-26')
-    for (const text of ['予報のタイトル', '気象庁の天気予報ページ', '天気の概況', '発表時刻', '概況文', '日ごとの予報', '予報の対象地域', 'データの提供元', '著作権表示', '提供元の URL', '提供元のロゴ', '元になっている気象データ', 'リンク', '名称', '説明']) {
+    for (const text of ['予報のタイトル', '気象庁の天気予報ページ', '天気の概況', '発表時刻', '概況文', '予報の対象地域', 'データの提供元', '著作権表示', '提供元の URL', '提供元のロゴ', '元になっている気象データ', 'リンク', '名称', '説明']) {
       expect(wrapper.text()).toContain(text)
     }
-    expect(wrapper.get('.summary').element.compareDocumentPosition(wrapper.get('h2.label').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(wrapper.get('.summary').element.compareDocumentPosition(wrapper.get('.overview h2').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('focuses the list heading when no previous forecast date is available', async () => {
@@ -72,7 +72,7 @@ describe('weather screens', () => {
     const wrapper = await mountSuspended(List, { route: '/' })
     const store = useWeatherStore()
     await vi.waitFor(() => expect(store.weather).not.toBeNull())
-    await wrapper.get('button.button.is-link').trigger('click')
+    await wrapper.get('.summary [data-forecast-date]').trigger('click')
     await vi.waitFor(() => expect(useRoute().query.date).toBe('2026-12-26'))
 
     const detail = await mountSuspended(Detail, { route: '/?date=2026-12-26' })
@@ -95,7 +95,10 @@ describe('weather screens', () => {
   })
 
   it('preserves description line breaks without adding whitespace', async () => {
-    const wrapper = await mountSuspended(Box, { props: { curTitle: '概況', curPropaty: '一段落目\n\n二段落目' } })
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    useWeatherStore().weather = makeWeather({ description: { publicTime: '', publicTimeFormatted: '', headlineText: '', bodyText: '', text: '一段落目\n\n二段落目' } })
+    const wrapper = await mountSuspended(Overview, { global: { plugins: [pinia] } })
     expect(wrapper.find('.box-text').text()).toBe('一段落目\n\n二段落目')
   })
 
