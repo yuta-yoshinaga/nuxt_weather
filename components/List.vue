@@ -12,11 +12,8 @@
       <PartsListSummary v-if="weather" ref="summary" />
       <PartsListFavorites @switched="focusSummary" />
       <template v-if="weather">
-        <PartsListHead />
-        <PartsListDescription />
-        <PartsListForecasts />
-        <PartsListArea />
-        <PartsListCopyright />
+        <PartsListOverview />
+        <PartsListAbout />
       </template>
     </div>
   </div>
