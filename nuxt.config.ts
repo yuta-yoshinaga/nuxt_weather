@@ -1,4 +1,7 @@
 export default defineNuxtConfig({
+  // 公開中のサイトがどのコミットのものか、/_nuxt/builds/latest.json で確かめられるようにする
+  buildId: process.env.RENDER_GIT_COMMIT || undefined,
+
   // モジュールの設定
   modules: [
     '@pinia/nuxt'
