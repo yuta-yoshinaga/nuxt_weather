@@ -28,7 +28,8 @@ describe('Detail', () => {
 
     expect(wrapper.get('h2').text()).toBe('明日 12月27日(日)')
     expect(wrapper.text()).toContain('最高 18℃ / 最低 10℃')
-    expect(wrapper.get('.forecast-fahrenheit').text()).toBe('華氏 最高 64.4°F / 最低 50°F')
+    expect(wrapper.text()).not.toContain('華氏')
+    expect(wrapper.text()).not.toContain('°F')
     expect(wrapper.findAll('.summary-rain li').map(item => item.text())).toEqual(['0-6時 0%', '6-12時 0%', '12-18時 10%', '18-24時 10%'])
     expect(wrapper.get('.facts').text()).toContain('風北の風')
     expect(wrapper.get('.facts').text()).toContain('波 (海に面した地域のみ)0.5メートル')
@@ -42,8 +43,6 @@ describe('Detail', () => {
     if (!forecast) { throw new Error('fixture missing forecast') }
     forecast.temperature.max.celsius = null
     forecast.temperature.min.celsius = ''
-    forecast.temperature.max.fahrenheit = null
-    forecast.temperature.min.fahrenheit = ''
     forecast.detail.weather = null
     forecast.chanceOfRain = { T00_06: '--%', T06_12: '', T12_18: '0%', T18_24: '10%' }
     forecast.telop = '<img src=x onerror=alert(1)>'
@@ -51,7 +50,6 @@ describe('Detail', () => {
     const wrapper = await mountSuspended(Detail, { global: { plugins: [activePinia] }, route: '/?city=130010&date=2026-12-27' })
 
     expect(wrapper.text()).toContain('最高 — / 最低 —')
-    expect(wrapper.get('.forecast-fahrenheit').text()).toBe('華氏 最高 — / 最低 —')
     expect(wrapper.text()).toContain('0-6時 —')
     expect(wrapper.text()).toContain('6-12時 —')
     expect(wrapper.get('.facts').text()).toContain('天気—')
@@ -63,5 +61,6 @@ describe('Detail', () => {
   it('does not show Fahrenheit in the list summary', async () => {
     const wrapper = await mountSuspended(List, { global: { plugins: [activePinia] }, route: '/' })
     expect(wrapper.text()).not.toContain('華氏')
+    expect(wrapper.text()).not.toContain('°F')
   })
 })

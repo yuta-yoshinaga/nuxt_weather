@@ -11,7 +11,7 @@
         <h2 class="title is-5 mb-3">
           {{ currentForecast.dateLabel }} {{ formatForecastDate(currentForecast.date) }}
         </h2>
-        <PartsCommonForecastOverview :forecast="currentForecast" show-fahrenheit />
+        <PartsCommonForecastOverview :forecast="currentForecast" />
       </section>
       <section v-if="currentForecast.detail" class="box">
         <h2 class="title is-5 mb-3">

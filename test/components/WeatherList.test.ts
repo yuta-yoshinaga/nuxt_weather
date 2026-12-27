@@ -46,7 +46,7 @@ describe('weather screens', () => {
     expect(wrapper.find('img[onerror]').exists()).toBe(false)
     expect(wrapper.find('a[href^="javascript"]').exists()).toBe(false)
     // 値を入れた箇所がすべて文字として見えること。1 か所でも消えたり要素になったりすれば数が合わない。
-    expect(wrapper.text().split(hostile)).toHaveLength(6 + 1)
+    expect(wrapper.text().split(hostile)).toHaveLength(5 + 1)
     expect(wrapper.text().split('javascript:alert(1)')).toHaveLength(3 + 1)
   })
 
@@ -57,9 +57,10 @@ describe('weather screens', () => {
     expect(wrapper.get('.summary h2').text()).toContain('東京都 東京の天気')
     expect(wrapper.get('.summary h2').element.tagName).toBe('H2')
     expect(wrapper.get('.summary button[aria-label="12月26日(土)の詳細"]').attributes('data-forecast-date')).toBe('2026-12-26')
-    for (const text of ['予報のタイトル', '気象庁の天気予報ページ', '天気の概況', '発表時刻', '概況文', '予報の対象地域', 'データの提供元', '著作権表示', '提供元の URL', '提供元のロゴ', '元になっている気象データ', 'リンク', '名称', '説明']) {
+    for (const text of ['気象庁の天気予報ページ', '天気の概況', '発表時刻', '概況文', '予報の対象地域', 'データの提供元', '著作権表示', '提供元の URL', '提供元のロゴ', '元になっている気象データ', 'リンク', '名称', '説明']) {
       expect(wrapper.text()).toContain(text)
     }
+    expect(wrapper.text()).not.toContain('予報のタイトル')
     expect(wrapper.get('.summary').element.compareDocumentPosition(wrapper.get('.overview h2').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
@@ -145,7 +146,8 @@ describe('weather screens', () => {
     expect(wrapper.text()).toContain('くわしい天気')
     expect(wrapper.text()).toContain('晴れ')
     expect(wrapper.get('.summary-temperature').text()).toBe('最高 18℃ / 最低 10℃')
-    expect(wrapper.get('.forecast-fahrenheit').text()).toBe('華氏 最高 64.4°F / 最低 50°F')
+    expect(wrapper.text()).not.toContain('華氏')
+    expect(wrapper.text()).not.toContain('°F')
     expect(wrapper.get('.summary-rain').text()).toContain('10%')
     expect(wrapper.get('img').attributes('src')).toBe('https://example.test/sun.png')
 
