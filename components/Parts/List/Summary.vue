@@ -13,13 +13,15 @@
             <img v-if="isHttpUrl(forecast.image.url)" :src="forecast.image.url" alt="" :width="forecast.image.width" :height="forecast.image.height">
             <span>{{ forecast.telop }}</span>
           </div>
-          <p>最高 {{ displayTemperature(forecast.temperature.max.celsius) }} / 最低 {{ displayTemperature(forecast.temperature.min.celsius) }}</p>
-          <p class="mt-2">
+          <p class="summary-temperature">
+            最高 <span class="is-max">{{ displayTemperature(forecast.temperature.max.celsius) }}</span> / 最低 <span class="is-min">{{ displayTemperature(forecast.temperature.min.celsius) }}</span>
+          </p>
+          <p class="summary-rain-label">
             降水確率
           </p>
-          <ul>
+          <ul class="summary-rain">
             <li v-for="period in periods" :key="period.label">
-              {{ period.label }} {{ displayValue(forecast.chanceOfRain[period.key]) }}
+              <span class="summary-period">{{ period.label }}</span> <span>{{ displayValue(forecast.chanceOfRain[period.key]) }}</span>
             </li>
           </ul>
           <button class="button is-small mt-3" type="button" :data-forecast-date="forecast.date" :aria-label="`${formatForecastDate(forecast.date)}の詳細`" @click="openDetail(forecast.date)">

@@ -1,7 +1,7 @@
 <template>
   <div>
-    <div class="columns">
-      <div class="column">
+    <div class="columns is-mobile is-multiline">
+      <div class="column is-half-mobile is-one-third-tablet">
         <label class="label" for="pref-select">都道府県</label>
         <div class="select">
           <select id="pref-select" v-model="curPref" @change="prefChange">
@@ -11,7 +11,7 @@
           </select>
         </div>
       </div>
-      <div class="column">
+      <div class="column is-half-mobile is-one-third-tablet">
         <label class="label" for="city-select">地域</label>
         <div class="select">
           <select id="city-select" v-model="curCity">
@@ -25,7 +25,7 @@
           </select>
         </div>
       </div>
-      <div class="column">
+      <div class="column is-full-mobile is-one-third-tablet input-actions">
         <button :class="btnClass" :disabled="canSendBtn" @click="getWeather">
           取得
         </button>
