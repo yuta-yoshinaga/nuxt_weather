@@ -2,9 +2,9 @@
   <div>
     <div class="columns">
       <div class="column">
-        <label class="label">都道府県</label>
+        <label class="label" for="pref-select">都道府県</label>
         <div class="select">
-          <select v-model="curPref" @change="prefChange">
+          <select id="pref-select" v-model="curPref" @change="prefChange">
             <option v-for="(pref, index) in INFO_TBL.prefs" :key="index">
               {{ pref.name }}
             </option>
@@ -12,9 +12,9 @@
         </div>
       </div>
       <div class="column">
-        <label class="label">地域</label>
+        <label class="label" for="city-select">地域</label>
         <div class="select">
-          <select v-model="curCity">
+          <select id="city-select" v-model="curCity">
             <option
               v-for="(city, index) in filteredCitys"
               :key="index"

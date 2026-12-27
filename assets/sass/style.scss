@@ -1,3 +1,11 @@
 [v-cloak] {
   display: none;
 }
+
+.box .control {
+  overflow-wrap: anywhere;
+}
+
+.box-text {
+  white-space: pre-line;
+}

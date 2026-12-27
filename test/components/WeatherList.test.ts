@@ -6,6 +6,8 @@ import List from '@/components/List.vue'
 import Detail from '@/components/Detail.vue'
 import IndexPage from '@/pages/index.vue'
 import ListError from '@/components/Parts/List/Error.vue'
+import Box from '@/components/Parts/Common/Box.vue'
+import Input from '@/components/Parts/List/Input.vue'
 import { makeWeather } from '@/test/fixtures/weather'
 import { useWeatherStore } from '@/stores/weather'
 
@@ -69,8 +71,23 @@ describe('weather screens', () => {
     await vi.waitFor(() => expect(useWeatherStore().error?.message).toBe('通信に失敗しました'))
     expect(useWeatherStore().loading).toBe(false)
     expect(useWeatherStore().error?.message).toBe('通信に失敗しました')
-    expect(wrapper.text()).toContain('通信に失敗しました')
+    expect(wrapper.text()).toContain('天気を取得できませんでした。時間をおいて、もう一度お試しください。')
+    expect(wrapper.text().split('天気を取得できませんでした。時間をおいて、もう一度お試しください。')).toHaveLength(2)
+    expect(wrapper.text()).not.toContain('通信に失敗しました')
     expect(wrapper.text()).not.toContain('Loading...')
+  })
+
+  it('preserves description line breaks without adding whitespace', async () => {
+    const wrapper = await mountSuspended(Box, { props: { curTitle: '概況', curPropaty: '一段落目\n\n二段落目' } })
+    expect(wrapper.find('.box-text').text()).toBe('一段落目\n\n二段落目')
+  })
+
+  it('associates prefecture and city labels with their selects', async () => {
+    const wrapper = await mountSuspended(Input)
+    expect(wrapper.get('label[for="pref-select"]').text()).toBe('都道府県')
+    expect(wrapper.get('#pref-select').element.tagName).toBe('SELECT')
+    expect(wrapper.get('label[for="city-select"]').text()).toBe('地域')
+    expect(wrapper.get('#city-select').element.tagName).toBe('SELECT')
   })
 
   it('renders the standalone error component only when an error exists', async () => {
@@ -82,7 +99,8 @@ describe('weather screens', () => {
 
     store.error = new Error('表示するエラー')
     await wrapper.vm.$nextTick()
-    expect(wrapper.get('.message-body').text()).toBe('表示するエラー')
+    expect(wrapper.get('.message-body').text()).toBe('天気を取得できませんでした。時間をおいて、もう一度お試しください。')
+    expect(wrapper.get('.message').attributes('role')).toBe('alert')
   })
 
   it('switches the page between the list and detail views', async () => {

@@ -1,11 +1,11 @@
 <template>
   <div v-if="error">
-    <article class="message is-danger">
+    <article class="message is-danger" role="alert">
       <div class="message-header">
-        <p>Error</p>
+        <p>エラー</p>
       </div>
       <div class="message-body">
-        {{ error.message }}
+        天気を取得できませんでした。時間をおいて、もう一度お試しください。
       </div>
     </article>
   </div>
