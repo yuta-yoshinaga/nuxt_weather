@@ -7,6 +7,7 @@
 - Nuxt 4.7 の SPA (`ssr: false`)、Pinia 4、Vitest 5、`@nuxt/test-utils`、`vue-tsc`、ESLint 10。
 - `npm run dev` は開発サーバー、`npm run preview` は生成物のプレビュー。
 - `npm run lint`、`npm run typecheck`、`npm run test`、`npm run build` を使う。`npm run build` は本番と同じ静的生成を行い、`.output/public` に出力する。
+- `npm run docs` は TSDoc から API ドキュメントを `docs-dist` に作り、`npm run docs:check` は説明の書き忘れだけを調べる (CI の typecheck ジョブでも動く)。`develop` に入るたびに https://yuta-yoshinaga.github.io/nuxt_weather/ へ公開する。
 - `npm run e2e` は静的生成後に Playwright のブラウザ試験を実行する。初回は `npx playwright install --only-shell chromium` でブラウザを入れる。
 - `SITE_URL=<URL> npm run e2e:site` は公開中のサイトか手元のビルドを本物の API で確かめる。CI では動かさない。画面の構造や文言 (見出し、ボタン名) を変える PR では、出す前に手元のビルド (`npm run build` の後に `PORT=4391 node scripts/serve-static.mjs`) に対して実行する。
 - 本番は Render の Static Site (`npx nuxt generate` の `.output/public`)。
@@ -30,6 +31,12 @@
 - 分岐カバレッジは 80% 以上を保つ。`npm run coverage` で測り、CI の test ジョブは下回ると失敗する。
 - コミット前に lint、typecheck、test、build を実行する。差分に応じて該当する対象試験も実行する。
 
+## TSDoc
+
+- `composables`、`stores`、`types`、`utils` で export するものと、その項目に日本語で書く。
+- 名前と型で分かることは書かず、似たものとの違い、null や空になる場面、失敗したときの動きを書く。動きを変えたら同じ変更で説明も直す。
+- 検査が見るのは書き忘れだけで、内容の古さは分からない。`.vue` は TypeDoc が読めないので対象外。
+
 ## Git と hooks
 
 - 統合ブランチは `develop`。そこから `feature/` ブランチを作る。
@@ -46,9 +53,10 @@
 
 ## 既知の負債
 
+- `typedoc` 0.28 は `minimatch` 10 に頼り、脆弱性の報告が 2 件 (中程度) 出る。修正版の 11 では `matchOne` が無くなっていて TypeDoc が落ちるため、`overrides` では消せない。使うのはドキュメントを作るときだけで、サイトには入らない。対応した TypeDoc (TypeStrong/typedoc#3150) が出たら上げる。
 - `package.json` の `overrides` で `@vercel/nft` 配下の `tar` を 8 系に上げ、脆弱性の報告を消している。`node-pre-gyp` は `tar` 7 までが前提で、8 では展開処理が動かないが、nft はその処理を使わない。`node-pre-gyp` が `tar` 8 に対応したら外す。
 - 同じ `overrides` で `js-beautify` の `glob` を 14 系に、`editorconfig` と `readdir-glob` の `minimatch` を 11 系に上げ、脆弱性の報告を消している。それぞれの親パッケージが修正版 (`glob` 14.0.6 以降、`minimatch` 11.0.8 以降) に対応したら外す。
 - 上げられずに保留しているメジャー更新 (2026-12-27 に試した結果)。条件がそろったら上げる。
-  - TypeScript 7: `vue-tsc` と `typescript-eslint` が起動時に落ちる。`typescript-eslint` の peer が 7 を含み、`vue-tsc` が 7 で動くようになったら上げる。上げるときは `.github/dependabot.yml` の `ignore` からも外す。
+  - TypeScript 7: `vue-tsc` と `typescript-eslint` が起動時に落ちる。`typescript-eslint` と `typedoc` の peer が 7 を含み、`vue-tsc` が 7 で動くようになったら上げる。上げるときは `.github/dependabot.yml` の `ignore` からも外す。
   - sass 2: ビルドは通るが、Vite の peer が `sass ^1.70.0` で範囲外になる。Vite の peer が 2 を含んだら上げる。上げるときは `.github/dependabot.yml` の `ignore` からも外す。
   - Nuxt 5: alpha のみ。安定版が出たら上げる。

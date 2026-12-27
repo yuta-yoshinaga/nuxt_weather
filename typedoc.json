@@ -1,0 +1,13 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "nuxt_weather",
+  "entryPoints": ["utils", "composables", "stores", "types"],
+  "entryPointStrategy": "expand",
+  "tsconfig": "tsconfig.typedoc.json",
+  "out": "docs-dist",
+  "lang": "ja",
+  "readme": "README.md",
+  "validation": { "notExported": true, "invalidLink": true, "notDocumented": true },
+  "requiredToBeDocumented": ["Variable", "Function", "Interface", "TypeAlias", "Property", "Class", "Enum"],
+  "treatValidationWarningsAsErrors": true
+}

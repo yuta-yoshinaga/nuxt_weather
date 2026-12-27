@@ -10,6 +10,8 @@ export default createConfigForNuxt({
     }
   }
 }).append({
+  ignores: ['docs-dist/**']
+}).append({
   name: 'project-rules',
   rules: {
     '@stylistic/space-before-function-paren': ['error', 'always'],
