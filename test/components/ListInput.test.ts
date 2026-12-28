@@ -94,10 +94,11 @@ describe('ListInput', () => {
     await wrapper.get('button').trigger('click')
     await vi.waitFor(() => expect(localStorage.getItem('nuxt-weather:city')).toBe('270000'))
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/forecast', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/forecast', expect.objectContaining({
       baseURL: 'https://weather.tsukumijima.net',
-      params: { city: '270000' }
-    })
+      params: { city: '270000' },
+      signal: expect.any(AbortSignal)
+    }))
     expect(store.city).toBe('270000')
   })
 

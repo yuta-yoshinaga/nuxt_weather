@@ -28,6 +28,18 @@ export const formatForecastDate = (date: string): string => {
 }
 
 /**
+ * 日本時間 (`+09:00`) の発表時刻を `M月D日(曜) H:mm` に整えます。端末の時間帯では変換しません。
+ * @param publicTime - ISO 8601 の日時。
+ * @returns 欠けているとき、形式違い、存在しない日時は空文字。
+ */
+export const formatPublicTime = (publicTime: string | null | undefined): string => {
+  const [, date, hour, minute] = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):([0-5]\d)(?::\d{2})?\+09:00$/.exec(publicTime ?? '') ?? []
+  if (!date || !hour || !minute) { return '' }
+  const label = formatForecastDate(date)
+  return label === date ? '' : `${label} ${Number(hour)}:${minute}`
+}
+
+/**
  * null、空文字、過ぎた時間帯の降水確率 `--%` を `—` に置き換えます。
  * @param value - 表示する値。
  */

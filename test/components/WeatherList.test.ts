@@ -5,7 +5,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import List from '@/components/List.vue'
 import Detail from '@/components/Detail.vue'
 import IndexPage from '@/pages/index.vue'
-import ListError from '@/components/Parts/List/Error.vue'
+import FetchStatus from '@/components/Parts/Common/FetchStatus.vue'
 import Overview from '@/components/Parts/List/Overview.vue'
 import Input from '@/components/Parts/List/Input.vue'
 import { makeWeather } from '@/test/fixtures/weather'
@@ -111,16 +111,17 @@ describe('weather screens', () => {
     expect(wrapper.get('#city-select').element.tagName).toBe('SELECT')
   })
 
-  it('renders the standalone error component only when an error exists', async () => {
+  it('renders the fetch status only when an error exists', async () => {
     const pinia = createPinia()
     setActivePinia(pinia)
     const store = useWeatherStore()
-    const wrapper = mount(ListError, { global: { plugins: [pinia] } })
+    const wrapper = mount(FetchStatus, { global: { plugins: [pinia] } })
     expect(wrapper.find('.message.is-danger').exists()).toBe(false)
 
     store.error = new Error('表示するエラー')
     await wrapper.vm.$nextTick()
-    expect(wrapper.get('.message-body').text()).toBe('天気を取得できませんでした。時間をおいて、もう一度お試しください。')
+    expect(wrapper.get('.message-body').text()).toContain('天気を取得できませんでした。時間をおいて、もう一度お試しください。')
+    expect(wrapper.get('[data-retry]').text()).toBe('再試行')
     expect(wrapper.get('.message').attributes('role')).toBe('alert')
   })
 

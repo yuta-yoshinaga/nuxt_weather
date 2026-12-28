@@ -6,6 +6,83 @@ const detailView = (page: Page) => page.locator('[data-view="detail"]')
 // 届いた天気の発表元で、その地域の取得が終わり画面に出たことを確かめる。
 const loadedWeather = (page: Page, city: string) => page.getByText(`${city}の気象台`)
 const forecastButton = (page: Page, date: string) => page.locator(`[data-forecast-date="${date}"]`)
+const returnFromHiddenTab = (page: Page, hidden: boolean) => page.evaluate((isHidden) => {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, value: isHidden ? 'hidden' : 'visible' })
+  document.dispatchEvent(new Event('visibilitychange'))
+}, hidden)
+
+test('1時間以上後に表示へ戻ると1回だけ再取得し、すぐなら再取得しない', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-28T00:00:00Z') })
+  let requests = 0
+  page.on('request', (request) => { if (request.url().includes('/api/forecast')) { requests += 1 } })
+  await page.goto('/')
+  await expect.poll(() => requests).toBe(1)
+  await returnFromHiddenTab(page, true)
+  await returnFromHiddenTab(page, false)
+  await page.waitForTimeout(200)
+  expect(requests).toBe(1)
+  await page.clock.fastForward(60 * 60 * 1000)
+  await returnFromHiddenTab(page, true)
+  await returnFromHiddenTab(page, false)
+  await expect.poll(() => requests).toBe(2)
+  await expect(page.locator('[aria-busy="false"]')).toBeVisible()
+  await returnFromHiddenTab(page, false)
+  await page.waitForTimeout(200)
+  expect(requests).toBe(2)
+})
+
+test('復帰時の再取得に失敗しても天気と詳細の日付を保つ', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-28T00:00:00Z') })
+  let requests = 0
+  let fail = false
+  await page.route('**/api/forecast*', (route) => {
+    requests += 1
+    return fail
+      ? route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '' })
+      : route.fallback()
+  })
+  await page.goto('/')
+  await expect.poll(() => requests).toBe(1)
+  await forecastButton(page, '2026-12-27').click()
+  await expect(detailView(page)).toBeVisible()
+  fail = true
+  await page.clock.fastForward(60 * 60 * 1000)
+  await returnFromHiddenTab(page, true)
+  await returnFromHiddenTab(page, false)
+  await expect.poll(() => requests).toBe(2)
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(detailView(page)).toBeVisible()
+  await expect(page).toHaveURL(/date=2026-12-27/)
+  await expect(detailView(page).locator('h1')).toContainText('東京都 東京の天気')
+  await expect(detailView(page).locator('.summary-weather')).toContainText('晴れ')
+})
+
+test('自動更新失敗の再試行は表示地域を保ち、選択欄を変更しない', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-28T00:00:00Z') })
+  let requests = 0
+  await page.route('**/api/forecast*', (route) => {
+    requests += 1
+    return requests === 2
+      ? route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '' })
+      : route.fallback()
+  })
+  await page.goto('/')
+  await expect.poll(() => requests).toBe(1)
+  await expect(loadedWeather(page, '130010')).toBeVisible()
+  await page.locator('select').nth(0).selectOption({ label: '香川県' })
+  await page.locator('select').nth(1).selectOption('370000')
+  await page.clock.fastForward(60 * 60 * 1000)
+  await returnFromHiddenTab(page, true)
+  await returnFromHiddenTab(page, false)
+  await expect.poll(() => requests).toBe(2)
+  await expect(page.getByRole('alert')).toBeVisible()
+
+  await page.locator('[data-retry]').click()
+  await expect.poll(() => requests).toBe(3)
+  await expect(loadedWeather(page, '130010')).toBeVisible()
+  await expect(page.locator('select').nth(0)).toHaveValue('香川県')
+  await expect(page.locator('select').nth(1)).toHaveValue('370000')
+})
 
 test('初期表示で東京の天気を取得する', async ({ page }) => {
   const apiRequests: string[] = []
@@ -142,30 +219,30 @@ test('取得した地域を覚え、city の無い URL で開き直しても表�
   await expect(page.locator('select').nth(1)).toHaveValue('370000')
 })
 
-test('詳細の表示中に 1 回だけ失敗し、自動の再取得が成功しても一覧のままにする', async ({ page }) => {
+test('詳細の取得失敗は詳細に留まり、手動再試行後も同じ日付を表示する', async ({ page }) => {
   await page.goto('/')
   await expect(loadedWeather(page, '130010')).toBeVisible()
   let requests = 0
-  let release = () => {}
-  const held = new Promise<void>((resolve) => {
-    release = resolve
-  })
-  await page.route('**/api/forecast*', async (route) => {
+  let failing = true
+  await page.route('**/api/forecast*', (route) => {
     requests += 1
-    if (requests > 1) {
-      return route.fallback()
-    }
-    await held
-    return route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '' })
+    if (failing) { return route.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*' }, body: '' }) }
+    return route.fallback()
   })
-  await page.getByRole('button', { name: '取得' }).click()
+  await page.getByRole('button', { name: '取得', exact: true }).click()
   await forecastButton(page, '2026-12-27').click()
   await expect(detailView(page)).toBeVisible()
-  release()
-  await expect(loadedWeather(page, '130010')).toBeVisible()
-  expect(requests).toBe(2)
-  await expect(page).toHaveURL(/\?city=130010$/)
-  await expect(detailView(page)).toHaveCount(0)
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(page.locator('[data-retry]')).toBeVisible()
+  const requestsAfterFailure = requests
+  await page.waitForTimeout(100)
+  expect(requests).toBe(requestsAfterFailure)
+  failing = false
+  await page.locator('[data-retry]').click()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(detailView(page)).toBeVisible()
+  await expect(page).toHaveURL(/date=2026-12-27/)
+  expect(requests).toBe(requestsAfterFailure + 1)
 })
 
 test('別の地域を取得した後に履歴を進めても、前の地域の詳細を出さない', async ({ page }) => {
@@ -384,32 +461,62 @@ test('詳細の戻るボタンは一覧へ戻し、ブラウザの戻るで詳�
   await expect(page).toHaveURL(/\?city=130010&date=2026-12-27$/)
 })
 
-test('詳細を開いた後に取得が失敗したら一覧に戻り、次の成功で詳細に飛ばない', async ({ page }) => {
+test('別の地域の取得中に開いた詳細で失敗しても前の地域を保ち、再試行で新しい地域の一覧になる', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('button', { name: '取得' })).toBeEnabled()
+  await expect(loadedWeather(page, '130010')).toBeVisible()
   let failing = true
   let release = () => {}
   const held = new Promise<void>((resolve) => {
     release = resolve
   })
   await page.route('**/api/forecast*', async (route) => {
-    if (!failing) {
-      return route.fallback()
-    }
+    if (!failing) { return route.fallback() }
     await held
     return route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '' })
   })
-  await page.getByRole('button', { name: '取得' }).click()
+  await page.locator('select').nth(0).selectOption({ label: '香川県' })
+  await page.locator('select').nth(1).selectOption('370000')
+  await page.getByRole('button', { name: '取得', exact: true }).click()
   await forecastButton(page, '2026-12-27').click()
   await expect(detailView(page)).toBeVisible()
   release()
 
   await expect(page.getByRole('alert')).toHaveCount(1)
-  await expect(page).not.toHaveURL(/date=/)
+  await expect(page.locator('[data-kept-weather]')).toContainText('東京都 東京')
+  await expect(detailView(page)).toBeVisible()
+  await expect(page).toHaveURL(/\?city=130010&date=2026-12-27$/)
+
   failing = false
-  await page.getByRole('button', { name: '取得' }).click()
-  await expect(loadedWeather(page, '130010')).toBeVisible()
+  await page.locator('[data-retry]').click()
+  await expect(loadedWeather(page, '370000')).toBeVisible()
   await expect(detailView(page)).toHaveCount(0)
+  await expect(page).toHaveURL(/\?city=370000$/)
+})
+
+test('API の 200 エラー応答は空の天気として扱いエラーを表示する', async ({ page }) => {
+  await page.route('**/api/forecast*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ error: 'failed' }) }))
+  await page.goto('/')
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(page.locator('.summary')).toHaveCount(0)
+  await expect(page.locator('[data-retry]')).toBeVisible()
+})
+
+test('応答しない API は 15 秒後にエラーになり再取得できる', async ({ page }) => {
+  await page.clock.install()
+  await page.route('**/api/forecast*', () => new Promise(() => {}))
+  await page.goto('/')
+  await expect(page.getByText('天気を取得しています…')).toBeVisible()
+  await page.clock.fastForward(15_000)
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(page.getByRole('button', { name: '取得', exact: true })).toBeEnabled()
+})
+
+test('375px幅で取得エラーが横にはみ出さない', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.route('**/api/forecast*', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ error: 'failed' }) }))
+  await page.goto('/')
+  await expect(page.getByRole('alert')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
 })
 
 for (const query of ['date=2026-12-27', 'date=abc', 'date=a&date=b']) {
