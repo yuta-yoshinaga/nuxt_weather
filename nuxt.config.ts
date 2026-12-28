@@ -36,7 +36,7 @@ export default defineNuxtConfig({
   },
 
   // CSS の設定
-  css: ['bulma/css/bulma.min.css', '@/assets/sass/style.scss'],
+  css: ['@/assets/sass/bulma.scss', '@/assets/sass/style.scss'],
   spaLoadingTemplate: 'spa-loading-template.html',
 
   // APIプロキシや環境変数の設定 (必要に応じて)
@@ -44,5 +44,8 @@ export default defineNuxtConfig({
     public: {
       weatherApiBaseUrl: 'https://weather.tsukumijima.net'
     }
-  }
+  },
+
+  // Bulma の中の非推奨警告だけを止める。自分の Sass の警告は残る。
+  vite: { css: { preprocessorOptions: { scss: { quietDeps: true } } } }
 })

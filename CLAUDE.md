@@ -19,6 +19,7 @@
 - `stores/` は天気と登録した地域の状態・操作を管理する。
 - `composables/useWeather.ts` はコンポーネント共通処理、`types/weather.ts` は天気型、`utils/consts.ts` は定数。
 - `components/Parts/` は画面別の小さな部品、`assets/sass/` は Sass、`test/` は Vitest、`e2e/` は Playwright、`e2e-site/` は本物の API を使う Playwright。
+- Bulma の部品は `assets/sass/bulma.scss` で必要なものだけを読み込む。新しい部品を使うときは同ファイルにも追加する。
 - 天気 API は `https://weather.tsukumijima.net`（livedoor 天気互換、`nuxt.config.ts` の `runtimeConfig` で指定）。取得は store で `$fetch` を使う。試験では `mockNuxtImport` で `$fetch` を差し替えて外部通信を防ぐ。Nuxt 4 の自動 import は読み込み時に固定されるため、`vi.stubGlobal` は効かない。
 
 ## 試験方針
