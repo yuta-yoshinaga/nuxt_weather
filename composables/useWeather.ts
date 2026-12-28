@@ -8,7 +8,7 @@ export const useWeather = () => {
   const store = useWeatherStore()
   const route = useRoute()
 
-  const { weather, city, weatherCity, hasFetched, error, loading, curPref, curCity } = storeToRefs(store)
+  const { weather, city, weatherCity, fetchedAt, hasFetched, error, loading, curPref, curCity } = storeToRefs(store)
   /** URL の `?date=` が表示中の天気に対応し、予報日にも存在するときだけ日付を返します。 */
   const selectedDate = computed<string | null>(() => {
     const date = route.query.date
@@ -64,6 +64,8 @@ export const useWeather = () => {
     city,
     /** 現在の {@link weather} の地域 ID。まだ取得していないときは null です。 */
     weatherCity,
+    /** 表示中の天気を最後に取得できた時刻。 */
+    fetchedAt,
     /** 成功・失敗を問わず、取得を一度試し終えると true です。 */
     hasFetched,
     currentView,

@@ -10,11 +10,12 @@ import { useWeather } from '@/composables/useWeather'
 import { correctQuery, loadSavedCity, resolveInitialCity } from '@/utils/city'
 import { useAutoRefresh } from '@/composables/useAutoRefresh'
 import { pageTitle } from '@/utils/pageTitle'
+import { useWeeklyStore } from '@/stores/weekly'
 
 useAutoRefresh()
 
 // Composable から状態を取得
-const { currentView, selectedDate, weather, weatherCity, hasFetched, selectCity } = useWeather()
+const { currentView, selectedDate, weather, weatherCity, hasFetched, selectCity, fetchedAt } = useWeather()
 useHead(() => ({ title: pageTitle(weather.value, selectedDate.value) }))
 const route = useRoute()
 
@@ -32,6 +33,11 @@ const correctedQuery = computed(() => correctQuery({
 // 起動中の共有 URL を待ち、取得完了後は表示中の地域と日付に URL を合わせる。
 watch(correctedQuery, (query) => {
   if (query !== null) { navigateTo({ query }, { replace: true }) }
+}, { immediate: true })
+
+const weekly = useWeeklyStore()
+watch([fetchedAt, weatherCity], ([at, city]) => {
+  if (at !== null && city) { void weekly.fetchWeekly(city) }
 }, { immediate: true })
 
 // 動的コンポーネントの定義

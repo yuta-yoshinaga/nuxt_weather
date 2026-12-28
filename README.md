@@ -4,6 +4,7 @@ Nuxt.jsで作成した天気予報取得アプリ
 ## Description
 
 - 天気予報情報を外部APIから取得して画面に表示させる。
+- 4 日目以降の天気、気温、降水確率を、気象庁の週間予報から表示する。
 - 天気予報を取得する都道府県、地域を選択して取得ボタンを押すと外部APIを呼び出して取得する。
 - 天気予報を取得する都道府県をプルダウンメニューから選択したら地域プルダウンメニューの内容を都道府県配下の地域に置き換え、未選択状態にする。
 - 取得ボタンは都道府県、地域が未選択中には押せないようにする。
@@ -18,6 +19,7 @@ Nuxt.jsで作成した天気予報取得アプリ
 - 現在地から近い地域を選べる。位置情報はブラウザの中だけで使い、保存も送信もしない。
 
 ## Notes
+
 [tsukumijima](https://github.com/tsukumijima)さんの[天気予報 API（livedoor 天気互換）](https://weather.tsukumijima.net/)を利用させていただきました。
 2020年夏に突然サービスが終了してしまった「livedoor 天気」というサービスの互換APIを提供してくださっています。
 この API を使うアプリを作る方は、事前に上記ページの注意事項を確認してください。
@@ -25,6 +27,7 @@ Nuxt.jsで作成した天気予報取得アプリ
 ※[tsukumijima](https://github.com/tsukumijima)さん 便利なAPIを無料で公開していただき誠にありがとうございます。
 
 地域の位置は、気象庁ホームページの[地域気象観測所の表](https://www.jma.go.jp/bosai/amedas/const/amedastable.json)と[予報区域の表](https://www.jma.go.jp/bosai/forecast/const/forecast_area.json)を加工して作成しました。
+週間予報は、気象庁ホームページの[週間天気予報](https://www.jma.go.jp/bosai/forecast/)を加工して作成しました。
 
 ## Usage
 ### Install

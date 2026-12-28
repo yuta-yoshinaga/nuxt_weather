@@ -1,5 +1,7 @@
 import { expect, test as base } from '@playwright/test'
 import { makeWeather } from '../test/fixtures/weather'
+import { makeJmaWeekly } from '../test/fixtures/weekly'
+import { WEEKLY_AREAS, WEEKLY_STATIONS } from '../utils/weeklyTables'
 
 export const test = base.extend({
   page: async ({ page }, use) => {
@@ -9,6 +11,15 @@ export const test = base.extend({
       const url = new URL(route.request().url())
       if (url.origin === 'http://127.0.0.1:4173') {
         await route.continue()
+        return
+      }
+      if (url.hostname === 'www.jma.go.jp' && url.pathname.startsWith('/bosai/forecast/data/forecast/')) {
+        const office = url.pathname.match(/forecast\/(\d+)\.json$/)?.[1] ?? ''
+        const cityId = office === '370000' ? '370000' : Object.keys(WEEKLY_AREAS).find(id => WEEKLY_AREAS[id]?.office === office) ?? '130010'
+        const areaCode = office === '370000' ? '370000' : WEEKLY_AREAS[cityId]?.areas[0] ?? '130010'
+        const stationCode = WEEKLY_STATIONS[areaCode]?.[0] ?? '44132'
+        const areaName = office === '370000' ? '香川県' : areaCode === '130010' ? '東京地方' : areaCode
+        await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(makeJmaWeekly(areaCode, areaName, stationCode)) })
         return
       }
       if (url.pathname.includes('/api/forecast')) {

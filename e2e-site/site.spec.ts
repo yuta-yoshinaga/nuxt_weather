@@ -176,3 +176,15 @@ for (const colorMode of colorModes) {
     }
   }
 }
+
+test('週間予報を気象庁のデータから表示する', async ({ page }) => {
+  await page.goto('/?city=460040')
+  const weekly = page.locator('.weekly')
+  await expect(weekly.locator('tbody tr').first()).toBeVisible()
+  // 奄美は鹿児島と同じファイルに入っているので、区域の選び方が正しいことも分かる。
+  await expect(weekly.locator('.weekly-area')).toContainText('奄美')
+  await expect(weekly.locator('.weekly-area')).toContainText('名瀬')
+  expect(await weekly.locator('tbody tr').count()).toBeGreaterThanOrEqual(3)
+  await expect(weekly.locator('tbody tr').nth(1)).toContainText('℃')
+  await expect(weekly.locator('tbody tr').nth(1)).toContainText('%')
+})
