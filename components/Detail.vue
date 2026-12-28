@@ -6,6 +6,8 @@
     <h1 v-if="weather" tabindex="-1" class="title mt-4">
       {{ weather.location.prefecture }} {{ weather.location.city }}の天気
     </h1>
+    <PartsCommonPublicTime />
+    <PartsCommonFetchStatus />
     <template v-if="currentForecast">
       <section class="box">
         <h2 class="title is-5 mb-3">

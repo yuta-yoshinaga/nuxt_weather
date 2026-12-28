@@ -64,13 +64,35 @@ describe('useWeather', () => {
     const cityUtils = await import('@/utils/city')
     const save = vi.spyOn(cityUtils, 'saveCity')
     const store = useWeatherStore()
-    store.fetchWeather = vi.fn((id: string) => { store.weatherCity = id; return Promise.resolve() })
+    store.fetchWeather = vi.fn((id: string) => { store.weatherCity = id; return Promise.resolve(true) })
     expect(await useWeather().loadCity('370000')).toBe(true)
     expect(store.curPref).toBe('香川県')
     expect(save).toHaveBeenCalledWith('370000')
-    store.fetchWeather = vi.fn(() => { store.weatherCity = null; return Promise.resolve() })
+    store.weatherCity = '370000'
+    store.fetchWeather = vi.fn(() => Promise.resolve(false))
     expect(await useWeather().loadCity('370000')).toBe(false)
     expect(save).toHaveBeenCalledTimes(1)
     expect(await useWeather().loadCity('999999')).toBe(false)
+    store.city = '130010'
+    store.fetchWeather = vi.fn((id: string) => { expect(id).toBe('130010'); return Promise.resolve(false) })
+    expect(await useWeather().retry()).toBe(false)
+  })
+
+  it('retries an automatic refresh for the displayed city without changing selection or saving', async () => {
+    const cityUtils = await import('@/utils/city')
+    const save = vi.spyOn(cityUtils, 'saveCity')
+    const store = useWeatherStore()
+    store.city = '130010'
+    store.weatherCity = '130010'
+    store.curCity = '370000'
+    store.curPref = '香川県'
+    store.lastAttempt = { city: '130010', auto: true }
+    store.fetchWeather = vi.fn(() => Promise.resolve(true))
+
+    expect(await useWeather().retry()).toBe(true)
+    expect(store.fetchWeather).toHaveBeenCalledWith('130010', { auto: true })
+    expect(store.curCity).toBe('370000')
+    expect(store.curPref).toBe('香川県')
+    expect(save).not.toHaveBeenCalled()
   })
 })

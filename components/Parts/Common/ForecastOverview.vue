@@ -1,8 +1,8 @@
 <template>
   <div>
     <div class="summary-weather">
-      <img v-if="isHttpUrl(forecast.image.url)" :src="forecast.image.url" alt="" :width="forecast.image.width" :height="forecast.image.height">
-      <span>{{ forecast.telop }}</span>
+      <img v-if="isHttpUrl(forecast.image.url)" :src="forecast.image.url ?? undefined" alt="" :width="forecast.image.width" :height="forecast.image.height">
+      <span>{{ displayValue(forecast.telop) }}</span>
     </div>
     <p class="summary-temperature">
       最高 <span class="is-max">{{ displayTemperature(forecast.temperature.max.celsius) }}</span> / 最低 <span class="is-min">{{ displayTemperature(forecast.temperature.min.celsius) }}</span>

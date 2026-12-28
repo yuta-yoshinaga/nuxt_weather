@@ -28,11 +28,16 @@ export const useWeather = () => {
     const selected = findCity(id)
     if (!selected) { return false }
     selectCity(selected)
-    await fetchWeather(selected.id)
-    if (weatherCity.value !== selected.id) { return false }
+    const succeeded = await fetchWeather(selected.id)
+    if (!succeeded) { return false }
     saveCity(selected.id)
     return true
   }
+  /** 最後の取得を再試行し、自動更新の失敗なら表示地域だけを再取得します。 */
+  const retry = (): Promise<boolean> => store.lastAttempt?.auto
+    ? fetchWeather(store.lastAttempt.city, { auto: true })
+    : loadCity(store.lastAttempt?.city ?? city.value)
+
   /**
    * 指定日の詳細表示に対応する URL へ移動します。
    * @param date - 表示する予報日。
@@ -52,11 +57,11 @@ export const useWeather = () => {
 
   return {
     // コンポーネントで使う state, getters, actions, ヘルパーを返す
-    /** 現在表示している天気データ。まだ取得していないときと、取得に失敗したときは null です。 */
+    /** 現在表示している天気データ。まだ取得していないときは null です。 */
     weather,
     /** 次に取得する対象として選んだ地域 ID。 */
     city,
-    /** 現在の {@link weather} の地域 ID。まだ取得していないときと、取得に失敗したときは null です。 */
+    /** 現在の {@link weather} の地域 ID。まだ取得していないときは null です。 */
     weatherCity,
     /** 成功・失敗を問わず、取得を一度試し終えると true です。 */
     hasFetched,
@@ -70,9 +75,10 @@ export const useWeather = () => {
     curPref,
     /** 地域選択欄の地域 ID。未選択時は null です。 */
     curCity,
-    /** 地域の天気を取得します。失敗しても例外を投げず error に記録し、city は成功したときだけ変わります。 */
+    /** 地域の天気を取得します。失敗しても表示中の天気を保ち、自動更新時は選択欄と保存を変更しません。 */
     fetchWeather,
     loadCity,
+    retry,
     openDetail,
     openList,
     /** 地域選択欄の地域 ID だけを変更します。 */
