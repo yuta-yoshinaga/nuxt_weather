@@ -591,10 +591,100 @@ test('概況文の段落を改行し先頭に空行を出さない', async ({ pa
 test('ページ属性と選択欄の名前を設定する', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('html')).toHaveAttribute('lang', 'ja')
-  await expect(page).toHaveTitle('天気予報')
+  await expect(page).toHaveTitle('東京都 東京の天気')
   await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', '都道府県と地域を選んで天気予報を確認できます。')
   await expect(page.getByLabel('都道府県', { exact: true })).toBeVisible()
   await expect(page.getByLabel('地域', { exact: true })).toBeVisible()
+})
+
+test('詳細の日付を移動し、戻る一回で一覧に戻る', async ({ page }) => {
+  await page.goto('/')
+  await forecastButton(page, '2026-12-27').click()
+  await expect(detailView(page)).toBeVisible()
+  await page.getByRole('button', { name: '前の日 12月26日(土)' }).click()
+  await expect(page).toHaveURL(/date=2026-12-26$/)
+  await expect(page.locator('[data-day="prev"]')).toHaveCount(0)
+  await expect(page.locator('[data-day="next"]')).toBeVisible()
+  await expect(page.locator('[data-view="detail"] section:first-of-type h2')).toBeFocused()
+  await page.getByRole('button', { name: '次の日 12月27日(日)' }).click()
+  await page.getByRole('button', { name: '次の日 12月28日(月)' }).click()
+  await expect(page.locator('[data-day="next"]')).toHaveCount(0)
+  await page.goBack()
+  await expect(page.locator('.summary')).toBeVisible()
+  await expect(forecastButton(page, '2026-12-28')).toBeFocused()
+})
+
+test('320px と 375px で日付ナビと共有行が収まり、端の日も列位置を保つ', async ({ page }) => {
+  for (const width of [320, 375]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/')
+    await expect(page.locator('.summary')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await expect(page.locator('.summary .issue-row [data-share]')).toBeVisible()
+    const positions: number[] = []
+    for (const date of ['2026-12-27', '2026-12-26', '2026-12-28']) {
+      await page.goto(`/?city=130010&date=${date}`)
+      await expect(page.locator('[data-view="detail"]')).toBeVisible()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+      await expect(page.locator('.issue-row [data-share]')).toBeVisible()
+      const nav = page.locator('.date-navigation')
+      const prev = nav.locator('[data-day="prev"]')
+      const next = nav.locator('[data-day="next"]')
+      if (date === '2026-12-27') {
+        const [left, right] = await Promise.all([prev.boundingBox(), next.boundingBox()])
+        expect(left).not.toBeNull()
+        expect(right).not.toBeNull()
+        expect(Math.abs((left?.width ?? 0) - (right?.width ?? 0))).toBeLessThanOrEqual(1)
+        positions.push(left?.x ?? -1, right?.x ?? -1)
+      } else {
+        const remaining = date === '2026-12-26' ? next : prev
+        const box = await remaining.boundingBox()
+        expect(box?.x).toBe(date === '2026-12-26' ? positions[1] : positions[0])
+      }
+    }
+  }
+})
+
+test('320px で共有コピー失敗の案内が横にはみ出さない', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto('/')
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'share', { configurable: true, value: undefined })
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined })
+  })
+  await page.locator('[data-share]').click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('共有 URL とタイトルを地域・日付に合わせる', async ({ page }) => {
+  await page.goto('/')
+  await expect(page).toHaveTitle('東京都 東京の天気')
+  await page.locator('[data-forecast-date="2026-12-27"]').click()
+  await expect(page).toHaveTitle('12月27日(日) 東京都 東京の天気')
+  await page.evaluate(() => Object.defineProperty(navigator, 'share', { configurable: true, value: undefined }))
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (value: string) => { sessionStorage.setItem('copied-url', value); return Promise.resolve() } } }))
+  await page.locator('[data-share]').click()
+  await expect(page.locator('.share-control [role="status"]')).toHaveText('URL をコピーしました。')
+  const copied = await page.evaluate(() => sessionStorage.getItem('copied-url'))
+  expect(copied).toContain('city=130010')
+  expect(copied).toContain('date=2026-12-27')
+  await page.goto('about:blank')
+  await page.goto(copied ?? '/')
+  await expect(detailView(page).locator('h1')).toContainText('東京都 東京')
+  await expect(page).toHaveURL(/\?city=130010&date=2026-12-27$/)
+  await page.getByRole('button', { name: '戻る' }).click()
+  await expect(page.locator('.summary')).toBeVisible()
+  await page.route('**/api/forecast*', route => route.fulfill({
+    status: 200,
+    headers: { 'access-control-allow-origin': '*' },
+    contentType: 'application/json',
+    body: JSON.stringify(makeWeather({ location: { ...makeWeather().location, prefecture: '香川県', city: '高松' } }))
+  }))
+  await page.locator('select').nth(0).selectOption('香川県')
+  await page.locator('select').nth(1).selectOption('370000')
+  await page.getByRole('button', { name: '取得', exact: true }).click()
+  await expect(page).toHaveTitle('香川県 高松の天気')
 })
 
 test('375px幅で要約が見え、詳細から地域名を確認できる', async ({ page }) => {
@@ -794,7 +884,7 @@ test.describe('押しやすさと要約の並び', () => {
     await page.goto('/')
     await expect(loadedWeather(page, '130010')).toBeVisible()
     expect(await lowControls()).toEqual([])
-    await page.locator('.summary button').first().click()
+    await forecastButton(page, '2026-12-27').click()
     await expect(page.getByRole('button', { name: '戻る' }).first()).toBeVisible()
     expect(await lowControls()).toEqual([])
   })
