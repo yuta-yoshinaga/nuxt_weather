@@ -1,0 +1,16 @@
+// Bulma の新しい部品を使うときは、ここに必要な Sass 部品を追加する。
+@use "bulma/sass/themes";
+@use "bulma/sass/base/minireset";
+@use "bulma/sass/base/generic";
+@use "bulma/sass/base/animations";
+@use "bulma/sass/elements/box";
+@use "bulma/sass/elements/button";
+@use "bulma/sass/elements/delete";
+@use "bulma/sass/elements/title";
+@use "bulma/sass/form/shared";
+@use "bulma/sass/form/select";
+@use "bulma/sass/form/tools";
+@use "bulma/sass/components/message";
+@use "bulma/sass/grid/columns";
+@use "bulma/sass/layout/section";
+@use "bulma/sass/helpers/spacing";
