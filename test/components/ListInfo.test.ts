@@ -21,7 +21,7 @@ describe('list information', () => {
     })
     const wrapper = await mountSuspended(List, { global: { plugins: [pinia] }, route: '/' })
 
-    expect(wrapper.findAll('h2').map(heading => heading.text())).toEqual(['東京都 東京の天気', '登録した地域', '天気の概況', 'この予報について', 'データの提供元'])
+    expect(wrapper.findAll('h2').map(heading => heading.text())).toEqual(['東京都 東京の天気', 'この先の天気', '登録した地域', '天気の概況', 'この予報について', 'データの提供元'])
     expect(wrapper.findAll('h3').map(heading => heading.text())).toEqual(['概況文', '予報の対象地域', '元になっている気象データ'])
     expect(wrapper.findAll('.facts dt').map(item => item.text())).toEqual([
       '予報の発表日時', '予報を発表した気象台', '気象庁の天気予報ページ',

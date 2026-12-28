@@ -21,6 +21,8 @@
 - `components/Parts/` は画面別の小さな部品、`assets/sass/` は Sass、`test/` は Vitest、`e2e/` は Playwright、`e2e-site/` は本物の API を使う Playwright。
 - Bulma の部品は `assets/sass/bulma.scss` で必要なものだけを読み込む。新しい部品を使うときは同ファイルにも追加する。
 - 天気 API は `https://weather.tsukumijima.net`（livedoor 天気互換、`nuxt.config.ts` の `runtimeConfig` で指定）。取得は store で `$fetch` を使う。試験では `mockNuxtImport` で `$fetch` を差し替えて外部通信を防ぐ。Nuxt 4 の自動 import は読み込み時に固定されるため、`vi.stubGlobal` は効かない。
+- 週間予報は公式 API ではない気象庁 JSON を `stores/weekly.ts` で取得するため、データ形式が変わることがある。気温は選択区域ではなく代表観測所の予報値。
+- `utils/weeklyTables.ts` は `node scripts/generate-weekly-tables.mjs` で作り直す。
 
 ## 試験方針
 

@@ -7,6 +7,7 @@
     <PartsCommonFetchStatus />
     <div v-if="showFavorites" :aria-busy="loading" :class="{ 'is-stale': loading }">
       <PartsListSummary v-if="weather" ref="summary" />
+      <PartsListWeekly v-if="weather" />
       <PartsListFavorites @switched="focusSummary" />
       <template v-if="weather">
         <PartsListOverview />

@@ -160,6 +160,66 @@
   }
 }
 
+.weekly {
+  margin-top: 1rem;
+
+  .weekly-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+
+  th,
+  td {
+    padding: 0.625rem 0.25rem;
+    border-bottom: 1px solid var(--bulma-border-weak);
+    text-align: left;
+    overflow-wrap: anywhere;
+    vertical-align: middle;
+  }
+
+  // 「12月31日(木)」や見出しを、文字の途中で折り返さない。
+  thead th {
+    font-size: 0.75rem;
+    word-break: keep-all;
+  }
+
+  .weekly-date {
+    font-size: 0.875rem;
+    font-weight: 400;
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: normal;
+  }
+
+  thead th:first-child { width: 32%; }
+  thead th:nth-child(2) { width: 24%; }
+  thead th:nth-child(3) { width: 22%; }
+  thead th:nth-child(4) { width: 22%; }
+
+  .weekly-weather {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--bulma-text-strong);
+  }
+
+  .weekly-weather img { height: 2rem; width: auto; }
+  .weekly-max { color: var(--temperature-max); font-weight: 700; }
+  .weekly-min { color: var(--temperature-min); font-weight: 700; }
+  .weekly-reliability { display: block; font-size: 0.7rem; }
+  .weekly-area,
+  .weekly-reliability-note,
+  .weekly-source { margin: 0.75rem 0; font-size: 0.8rem; overflow-wrap: anywhere; }
+}
+
 // ボタンの高さは文字と余白で決まり、--bulma-control-height では変わらない。
 .button {
   min-height: 2.75rem;
