@@ -65,6 +65,21 @@ describe('List summary', () => {
     expect(wrapper.text()).toContain('<img src=x onerror=alert(1)>')
   })
 
+  it('renders a missing day description as an em dash and omits its image', async () => {
+    const original = forecasts()
+    const first = original[0]
+    if (!first) { throw new Error('fixture missing forecast') }
+    const nullableForecasts = [
+      { ...first, telop: null, image: { ...first.image, url: null } },
+      ...original.slice(1)
+    ]
+    useWeatherStore().weather = makeWeather({ forecasts: nullableForecasts })
+    const wrapper = await mountSuspended(List, { global: { plugins: [activePinia] }, route: '/' })
+
+    expect(wrapper.findAll('.summary-weather')[0]?.text()).toBe('—')
+    expect(wrapper.findAll('.summary .box img')).toHaveLength(2)
+  })
+
   it('shows the busy status while keeping existing weather visible', async () => {
     const store = useWeatherStore()
     store.loading = true

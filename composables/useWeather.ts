@@ -33,8 +33,10 @@ export const useWeather = () => {
     saveCity(selected.id)
     return true
   }
-  /** store.city に記録された最後の取得対象地域を再取得します。 */
-  const retry = (): Promise<boolean> => loadCity(city.value)
+  /** 最後の取得を再試行し、自動更新の失敗なら表示地域だけを再取得します。 */
+  const retry = (): Promise<boolean> => store.lastAttempt?.auto
+    ? fetchWeather(store.lastAttempt.city, { auto: true })
+    : loadCity(store.lastAttempt?.city ?? city.value)
 
   /**
    * 指定日の詳細表示に対応する URL へ移動します。
@@ -73,7 +75,7 @@ export const useWeather = () => {
     curPref,
     /** 地域選択欄の地域 ID。未選択時は null です。 */
     curCity,
-    /** 地域の天気を取得します。失敗しても例外を投げず error に記録し、city は成功したときだけ変わります。 */
+    /** 地域の天気を取得します。失敗しても表示中の天気を保ち、自動更新時は選択欄と保存を変更しません。 */
     fetchWeather,
     loadCity,
     retry,

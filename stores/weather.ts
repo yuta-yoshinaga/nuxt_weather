@@ -21,6 +21,13 @@ export const useWeatherStore = defineStore('weather', {
     fetchedAt: null as number | null,
     /** 成否を問わず最後に取得を始めた時刻。 */
     lastAttemptAt: null as number | null,
+    /** 最後に取得を試した地域と、自動更新としての試行かどうか。 */
+    lastAttempt: null as {
+      /** 取得を試した地域 ID。 */
+      city: string
+      /** 自動更新から始まった試行かどうか。 */
+      auto: boolean
+    } | null,
     /** 成功・失敗を問わず取得を一度試し終えると true です。 */
     hasFetched: false,
     /** 直近の取得エラー。失敗していないときは null です。 */
@@ -45,12 +52,14 @@ export const useWeatherStore = defineStore('weather', {
   actions: {
     // actions
     /**
-     * 地域の天気を取得します。失敗時は例外を投げず、表示中の天気を保って error に記録します。
+     * 地域の天気を取得します。失敗しても例外を投げず、表示中の天気を残して error に記録します。
      * @param cityCode - 取得する地域 ID。
+     * @param options - auto は利用者の操作ではない取り直しのとき true。再試行で選択欄と保存を変えないために記録します。
      * @returns 取得できたとき true。
      */
-    async fetchWeather (cityCode: string): Promise<boolean> {
+    async fetchWeather (cityCode: string, { auto = false }: { auto?: boolean } = {}): Promise<boolean> {
       this.lastAttemptAt = Date.now()
+      this.lastAttempt = { city: cityCode, auto }
       this.loading = true
       this.error = null
       const config = useRuntimeConfig()
@@ -84,7 +93,7 @@ export const useWeatherStore = defineStore('weather', {
     async refreshIfStale (): Promise<void> {
       if (this.loading || this.weather === null || this.weatherCity === null) { return }
       if (!shouldRefresh({ now: Date.now(), fetchedAt: this.fetchedAt, lastAttemptAt: this.lastAttemptAt })) { return }
-      await this.fetchWeather(this.weatherCity)
+      await this.fetchWeather(this.weatherCity, { auto: true })
     },
 
     /** 選択欄と取得対象地域を変更しますが、天気は取得しません。 */

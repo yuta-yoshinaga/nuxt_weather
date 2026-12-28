@@ -57,6 +57,33 @@ test('復帰時の再取得に失敗しても天気と詳細の日付を保つ',
   await expect(detailView(page).locator('.summary-weather')).toContainText('晴れ')
 })
 
+test('自動更新失敗の再試行は表示地域を保ち、選択欄を変更しない', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-28T00:00:00Z') })
+  let requests = 0
+  await page.route('**/api/forecast*', (route) => {
+    requests += 1
+    return requests === 2
+      ? route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '' })
+      : route.fallback()
+  })
+  await page.goto('/')
+  await expect.poll(() => requests).toBe(1)
+  await expect(loadedWeather(page, '130010')).toBeVisible()
+  await page.locator('select').nth(0).selectOption({ label: '香川県' })
+  await page.locator('select').nth(1).selectOption('370000')
+  await page.clock.fastForward(60 * 60 * 1000)
+  await returnFromHiddenTab(page, true)
+  await returnFromHiddenTab(page, false)
+  await expect.poll(() => requests).toBe(2)
+  await expect(page.getByRole('alert')).toBeVisible()
+
+  await page.locator('[data-retry]').click()
+  await expect.poll(() => requests).toBe(3)
+  await expect(loadedWeather(page, '130010')).toBeVisible()
+  await expect(page.locator('select').nth(0)).toHaveValue('香川県')
+  await expect(page.locator('select').nth(1)).toHaveValue('370000')
+})
+
 test('初期表示で東京の天気を取得する', async ({ page }) => {
   const apiRequests: string[] = []
   page.on('request', (request) => {

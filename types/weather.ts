@@ -29,8 +29,8 @@ export interface WeatherData {
     date: string
     /** 今日・明日・明後日のいずれか。 */
     dateLabel: string
-    /** 晴れ、曇りなどの天気。 */
-    telop: string
+    /** 晴れ、曇りなどの天気。気象庁に該当日のデータがない場合は null です。 */
+    telop: string | null
     /** 詳しい天気。0 時から 5 時までの間に取得した応答では、明後日の分は各項目が null です (週間予報に無いため)。 */
     detail: {
       /** 詳しい天気。値がないときは null です。 */
@@ -72,8 +72,8 @@ export interface WeatherData {
     image: {
       /** 天気。 */
       title: string
-      /** SVG 画像の URL。 */
-      url: string
+      /** SVG 画像の URL。気象庁に該当日のデータがない場合は null です。 */
+      url: string | null
       /** 画像の幅。 */
       width: number
       /** 画像の高さ。 */

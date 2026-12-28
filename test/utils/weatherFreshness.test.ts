@@ -18,8 +18,15 @@ describe('shouldRefresh', () => {
     expect(shouldRefresh({ now: afterMidnight, fetchedAt: beforeMidnight, lastAttemptAt: 0 })).toBe(true)
   })
 
-  it('直近5分未満の試行を抑止し、5分ちょうどで更新する', () => {
+  it('失敗後だけ5分未満の再試行を抑止し、5分ちょうどで更新する', () => {
     expect(shouldRefresh({ now: 3_600_999, fetchedAt: 1_000, lastAttemptAt: 3_301_000 })).toBe(false)
     expect(shouldRefresh({ now: 3_601_000, fetchedAt: 1_000, lastAttemptAt: 3_301_000 })).toBe(true)
+    expect(shouldRefresh({ now: 3_601_000, fetchedAt: 1_000, lastAttemptAt: 1_000 })).toBe(true)
+  })
+
+  it('日付をまたいだ成功済みデータは直ちに取り直す', () => {
+    const fetchedAt = Date.UTC(2026, 11, 28, 14, 58)
+    const now = Date.UTC(2026, 11, 28, 15, 1)
+    expect(shouldRefresh({ now, fetchedAt, lastAttemptAt: fetchedAt })).toBe(true)
   })
 })

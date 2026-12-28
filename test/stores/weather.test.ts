@@ -35,6 +35,7 @@ describe('weather store', () => {
     expect(store.hasFetched).toBe(true)
     expect(store.fetchedAt).not.toBeNull()
     expect(store.lastAttemptAt).not.toBeNull()
+    expect(store.lastAttempt).toEqual({ city: '130010', auto: false })
   })
 
   it('refreshes stale displayed weather using weatherCity without changing the selection', async () => {
@@ -55,6 +56,7 @@ describe('weather store', () => {
     expect(store.city).toBe('130010')
     expect(store.curCity).toBe('370000')
     expect(store.curPref).toBe('香川県')
+    expect(store.lastAttempt).toEqual({ city: '130010', auto: true })
   })
 
   it('skips refresh while loading, without weather, and during the five minute failed request cooldown', async () => {
@@ -87,15 +89,18 @@ describe('weather store', () => {
   })
 
   it('sets error and keeps weather after a failed request', async () => {
+    const displayed = makeWeather()
     fetchMock.mockRejectedValue(new Error('offline'))
     const store = useWeatherStore()
+    store.weather = displayed
+    store.weatherCity = '130010'
 
-    expect(await store.fetchWeather('130010')).toBe(false)
+    expect(await store.fetchWeather('370000')).toBe(false)
 
     expect(store.error?.message).toBe('offline')
-    expect(store.weather).toBeNull()
+    expect(store.weather).toEqual(displayed)
     expect(store.loading).toBe(false)
-    expect(store.weatherCity).toBeNull()
+    expect(store.weatherCity).toBe('130010')
     expect(store.hasFetched).toBe(true)
   })
 
