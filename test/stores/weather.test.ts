@@ -22,21 +22,22 @@ describe('weather store', () => {
 
     await store.fetchWeather('130010')
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/forecast', {
+    expect(fetchMock).toHaveBeenCalledWith('/api/forecast', expect.objectContaining({
       baseURL: 'https://weather.tsukumijima.net',
-      params: { city: '130010' }
-    })
+      params: { city: '130010' }, signal: expect.any(AbortSignal)
+    }))
+
     expect(store.weather).toEqual(weather)
     expect(store.city).toBe('130010')
     expect(store.weatherCity).toBe('130010')
     expect(store.hasFetched).toBe(true)
   })
 
-  it('sets error and clears weather after a failed request', async () => {
+  it('sets error and keeps weather after a failed request', async () => {
     fetchMock.mockRejectedValue(new Error('offline'))
     const store = useWeatherStore()
 
-    await store.fetchWeather('130010')
+    expect(await store.fetchWeather('130010')).toBe(false)
 
     expect(store.error?.message).toBe('offline')
     expect(store.weather).toBeNull()
@@ -84,5 +85,30 @@ describe('weather store', () => {
     expect(store.curPref).toBe('香川県')
     expect(store.city).toBe('130010')
     expect(store.weatherCity).toBe('130010')
+  })
+  it('rejects a 200 error object without clearing displayed weather', async () => {
+    const store = useWeatherStore()
+    store.weather = makeWeather()
+    store.weatherCity = '130010'
+    fetchMock.mockResolvedValue({ error: 'upstream failed' })
+    expect(await store.fetchWeather('370000')).toBe(false)
+    expect(store.weatherCity).toBe('130010')
+    expect(store.weather).not.toBeNull()
+    expect(store.error).toBeInstanceOf(Error)
+  })
+
+  it('aborts the whole request at 15 seconds and clears its timer on success', async () => {
+    vi.useFakeTimers()
+    const store = useWeatherStore()
+    fetchMock.mockImplementation((_url: string, options: { signal: AbortSignal }) => new Promise((_resolve, reject) => options.signal.addEventListener('abort', () => reject(new Error('aborted')))))
+    const request = store.fetchWeather('130010')
+    await vi.advanceTimersByTimeAsync(15_000)
+    expect(await request).toBe(false)
+    expect(store.loading).toBe(false)
+    expect((fetchMock.mock.calls[0]?.[1] as { signal: AbortSignal }).signal.aborted).toBe(true)
+    fetchMock.mockResolvedValueOnce(makeWeather())
+    expect(await store.fetchWeather('130010')).toBe(true)
+    expect(vi.getTimerCount()).toBe(0)
+    vi.useRealTimers()
   })
 })

@@ -1,6 +1,10 @@
 import { defineStore } from 'pinia'
 import type { WeatherData } from '@/types/weather'
 import { DEFAULT_SELECTION } from '@/utils/city'
+import { isWeatherData } from '@/utils/weatherData'
+
+/** 天気取得全体の上限時間 (ミリ秒)。 */
+export const FETCH_TIMEOUT_MS = 15_000
 
 /** 天気データ、地域選択欄、および取得状態を管理します。 */
 export const useWeatherStore = defineStore('weather', {
@@ -8,9 +12,9 @@ export const useWeatherStore = defineStore('weather', {
     // state
     /** 天気取得の対象として選んだ地域 ID。 */
     city: DEFAULT_SELECTION.id, // Tokyo
-    /** 取得に成功して現在表示している天気。まだ取得していないときと、取得に失敗したときは null です。 */
+    /** 取得に成功して現在表示している天気。まだ取得していないときは null です。 */
     weather: null as WeatherData | null,
-    /** 現在表示中の天気の地域 ID。まだ取得していないときと、取得に失敗したときは null です。 */
+    /** 現在表示中の天気の地域 ID。まだ取得していないときは null です。 */
     weatherCity: null as string | null,
     /** 成功・失敗を問わず取得を一度試し終えると true です。 */
     hasFetched: false,
@@ -36,27 +40,34 @@ export const useWeatherStore = defineStore('weather', {
   actions: {
     // actions
     /**
-     * 地域の天気を取得します。失敗しても例外を投げず error に入れ、city は成功したときだけ変わります。
+     * 地域の天気を取得します。失敗時は例外を投げず、表示中の天気を保って error に記録します。
      * @param cityCode - 取得する地域 ID。
+     * @returns 取得できたとき true。
      */
-    async fetchWeather (cityCode: string) {
+    async fetchWeather (cityCode: string): Promise<boolean> {
       this.loading = true
       this.error = null
       const config = useRuntimeConfig()
-
+      const controller = new AbortController()
+      // ofetch の timeout は応答ヘッダーが届くと解除され、本文の途中で止まると効かないので使わない。
+      // AbortSignal.timeout も使わない。試験の偽の時計で進められないため。
+      const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
       try {
-        const data = await $fetch<WeatherData>('/api/forecast', {
+        const data: unknown = await $fetch<unknown>('/api/forecast', {
           baseURL: config.public.weatherApiBaseUrl,
-          params: { city: cityCode }
+          params: { city: cityCode },
+          signal: controller.signal
         })
+        if (!isWeatherData(data)) { throw new Error('天気データの形式が正しくありません') }
         this.weather = data
         this.city = cityCode
         this.weatherCity = cityCode
+        return true
       } catch (e) {
         this.error = e instanceof Error ? e : new Error(String(e))
-        this.weather = null
-        this.weatherCity = null
+        return false
       } finally {
+        clearTimeout(timer)
         this.loading = false
         this.hasFetched = true
       }

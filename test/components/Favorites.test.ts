@@ -57,7 +57,7 @@ describe('favorites component', () => {
     await vi.waitFor(() => expect(useWeatherStore().loading).toBe(false))
     await vi.waitFor(() => expect(document.activeElement).toBe(switchButton.element))
     expect(wrapper.findAll('.favorites li')).toHaveLength(2)
-    expect(wrapper.find('.summary').exists()).toBe(false)
+    expect(wrapper.find('.summary').exists()).toBe(true)
     expect(wrapper.getComponent(Favorites).emitted('switched')).toBeUndefined()
   })
 

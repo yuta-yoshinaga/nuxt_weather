@@ -4,10 +4,7 @@
       天気予報
     </h1>
     <PartsListInput />
-    <PartsListError />
-    <p v-if="loading" role="status">
-      天気を取得しています…
-    </p>
+    <PartsCommonFetchStatus />
     <div v-if="showFavorites" :aria-busy="loading" :class="{ 'is-stale': loading }">
       <PartsListSummary v-if="weather" ref="summary" />
       <PartsListFavorites @switched="focusSummary" />
