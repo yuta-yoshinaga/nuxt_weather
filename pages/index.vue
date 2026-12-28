@@ -9,11 +9,13 @@ import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useWeather } from '@/composables/useWeather'
 import { correctQuery, loadSavedCity, resolveInitialCity } from '@/utils/city'
 import { useAutoRefresh } from '@/composables/useAutoRefresh'
+import { pageTitle } from '@/utils/pageTitle'
 
 useAutoRefresh()
 
 // Composable から状態を取得
 const { currentView, selectedDate, weather, weatherCity, hasFetched, selectCity } = useWeather()
+useHead(() => ({ title: pageTitle(weather.value, selectedDate.value) }))
 const route = useRoute()
 
 if (!weather.value) { selectCity(resolveInitialCity(route.query.city, loadSavedCity())) }

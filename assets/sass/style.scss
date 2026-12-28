@@ -39,9 +39,43 @@
 }
 
 .public-time {
-  margin-top: -1rem;
-  margin-bottom: 1rem;
   font-size: 0.875rem;
+}
+
+.issue-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: -0.5rem;
+  margin-bottom: 1rem;
+}
+
+.issue-row .share-control {
+  display: contents;
+}
+
+.issue-row .share-control .button {
+  width: auto;
+  margin-left: auto;
+}
+
+.issue-row .share-control [role="status"],
+.issue-row .share-control [role="alert"] {
+  flex: 0 0 100%;
+}
+
+.share-control .button {
+  min-height: 44px;
+}
+
+.share-control [role="status"],
+.share-control [role="alert"] {
+  max-width: 100%;
+  margin-top: 0.25rem;
+  overflow-wrap: anywhere;
+  text-align: right;
 }
 
 .summary-weather {
@@ -161,4 +195,29 @@ h2[tabindex="-1"]:focus {
     background-color: #fff;
     border-radius: 0.375rem;
   }
+}
+.date-navigation {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.date-navigation .button {
+  min-height: 44px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.15;
+  padding-inline: 0.25rem;
+}
+
+.date-navigation [data-day="prev"] {
+  grid-column: 1;
+}
+
+.date-navigation [data-day="next"] {
+  grid-column: 2;
 }

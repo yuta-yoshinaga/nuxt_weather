@@ -33,7 +33,7 @@ describe('Detail', () => {
     expect(wrapper.findAll('.summary-rain li').map(item => item.text())).toEqual(['0-6時 0%', '6-12時 0%', '12-18時 10%', '18-24時 10%'])
     expect(wrapper.get('.facts').text()).toContain('風北の風')
     expect(wrapper.get('.facts').text()).toContain('波 (海に面した地域のみ)0.5メートル')
-    expect(wrapper.findAll('button')).toHaveLength(1)
+    expect(wrapper.findAll('button')).toHaveLength(2)
     expect(wrapper.find('label:not([for])').exists()).toBe(false)
   })
 
@@ -62,5 +62,22 @@ describe('Detail', () => {
     const wrapper = await mountSuspended(List, { global: { plugins: [activePinia] }, route: '/' })
     expect(wrapper.text()).not.toContain('華氏')
     expect(wrapper.text()).not.toContain('°F')
+  })
+
+  it('hides both date directions when only one forecast exists', async () => {
+    const wrapper = await mountSuspended(Detail, { global: { plugins: [activePinia] }, route: '/?city=130010&date=2026-12-27' })
+    expect(wrapper.get('[aria-label="日付の移動"]').findAll('button')).toHaveLength(0)
+    expect(wrapper.findAll('.date-navigation-spacer')).toHaveLength(0)
+  })
+
+  it('keeps a long location name as text and retains the share action', async () => {
+    const store = useWeatherStore()
+    if (!store.weather) { throw new Error('fixture missing weather') }
+    store.weather.location.prefecture = 'とても長い都道府県の名前'
+    store.weather.location.city = '改行なしの長い地域名を確認するための地名'
+    const wrapper = await mountSuspended(Detail, { global: { plugins: [activePinia] }, route: '/?city=130010&date=2026-12-27' })
+    expect(wrapper.get('h1').text()).toContain('改行なしの長い地域名')
+    expect(wrapper.get('[data-share]').text()).toBe('共有')
+    expect(wrapper.find('.issue-row [data-share]').exists()).toBe(true)
   })
 })

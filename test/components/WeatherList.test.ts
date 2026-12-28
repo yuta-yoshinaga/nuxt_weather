@@ -56,6 +56,8 @@ describe('weather screens', () => {
     expect(wrapper.findAll('label:not([for])')).toHaveLength(0)
     expect(wrapper.get('.summary h2').text()).toContain('東京都 東京の天気')
     expect(wrapper.get('.summary h2').element.tagName).toBe('H2')
+    expect(wrapper.find('.summary .issue-row [data-public-time]').exists()).toBe(true)
+    expect(wrapper.find('.summary .issue-row [data-share]').exists()).toBe(true)
     expect(wrapper.get('.summary button[aria-label="12月26日(土)の詳細"]').attributes('data-forecast-date')).toBe('2026-12-26')
     for (const text of ['気象庁の天気予報ページ', '天気の概況', '発表時刻', '概況文', '予報の対象地域', 'データの提供元', '著作権表示', '提供元の URL', '提供元のロゴ', '元になっている気象データ', 'リンク', '名称', '説明']) {
       expect(wrapper.text()).toContain(text)
