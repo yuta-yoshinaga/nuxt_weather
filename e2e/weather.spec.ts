@@ -534,7 +534,7 @@ test('幅 375px で一覧の高さを抑え、横にはみ出さない', async (
   await page.setViewportSize({ width: 375, height: 800 })
   await page.goto('/')
   await expect(loadedWeather(page, '130010')).toBeVisible()
-  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(3400)
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(3500)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
 })
 

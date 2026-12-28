@@ -42,7 +42,8 @@ export default defineNuxtConfig({
   // APIプロキシや環境変数の設定 (必要に応じて)
   runtimeConfig: {
     public: {
-      weatherApiBaseUrl: 'https://weather.tsukumijima.net'
+      weatherApiBaseUrl: 'https://weather.tsukumijima.net',
+      jmaBaseUrl: 'https://www.jma.go.jp'
     }
   },
 
