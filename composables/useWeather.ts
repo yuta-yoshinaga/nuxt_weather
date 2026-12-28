@@ -41,8 +41,9 @@ export const useWeather = () => {
   /**
    * 指定日の詳細表示に対応する URL へ移動します。
    * @param date - 表示する予報日。
+   * @param options - replace が true なら日付移動で現在の履歴を置き換えます。
    */
-  const openDetail = (date: string) => navigateTo({ query: { ...(weatherCity.value ? { city: weatherCity.value } : {}), date } })
+  const openDetail = (date: string, options: { replace?: boolean } = {}) => navigateTo({ query: { ...(weatherCity.value ? { city: weatherCity.value } : {}), date } }, options)
   /** 日付指定を外して一覧表示の URL へ移動します。 */
   const openList = () => navigateTo({ query: weatherCity.value ? { city: weatherCity.value } : {} })
 
