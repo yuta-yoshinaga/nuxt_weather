@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { setActivePinia, createPinia } from 'pinia'
 import { makeWeather } from '../fixtures/weather'
@@ -14,6 +14,8 @@ describe('weather store', () => {
     fetchMock.mockReset()
     localStorage.clear()
   })
+
+  afterEach(() => { vi.useRealTimers() })
 
   it('fetches weather with the city and base URL and updates state', async () => {
     const weather = makeWeather()
@@ -45,8 +47,9 @@ describe('weather store', () => {
     store.fetchedAt = 1_000
     store.lastAttemptAt = 1_000
     fetchMock.mockResolvedValue(makeWeather())
+    vi.useFakeTimers({ now: 3_602_000, toFake: ['Date'] })
 
-    await store.refreshIfStale(3_602_000)
+    await store.refreshIfStale()
 
     expect(fetchMock).toHaveBeenCalledWith('/api/forecast', expect.objectContaining({ params: { city: '130010' } }))
     expect(store.city).toBe('130010')
@@ -58,25 +61,28 @@ describe('weather store', () => {
     const store = useWeatherStore()
     store.weather = makeWeather()
     store.weatherCity = '130010'
-    const now = Date.now()
+    const now = Date.UTC(2026, 11, 28, 3, 0, 0)
+    vi.useFakeTimers({ now, toFake: ['Date'] })
     store.fetchedAt = now - 3_600_000
     store.lastAttemptAt = now - 3_600_000
     store.loading = true
-    await store.refreshIfStale(3_602_000)
+    await store.refreshIfStale()
     expect(fetchMock).not.toHaveBeenCalled()
     store.loading = false
     store.weather = null
-    await store.refreshIfStale(3_602_000)
+    await store.refreshIfStale()
     expect(fetchMock).not.toHaveBeenCalled()
 
     store.weather = makeWeather()
     store.lastAttemptAt = now - 3_600_000
     fetchMock.mockRejectedValue(new Error('offline'))
-    await store.refreshIfStale(now)
-    await store.refreshIfStale(now + 299_999)
+    await store.refreshIfStale()
+    vi.setSystemTime(now + 299_999)
+    await store.refreshIfStale()
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(store.weather).not.toBeNull()
-    await store.refreshIfStale(now + 300_001)
+    vi.setSystemTime(now + 300_000)
+    await store.refreshIfStale()
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
@@ -156,6 +162,5 @@ describe('weather store', () => {
     fetchMock.mockResolvedValueOnce(makeWeather())
     expect(await store.fetchWeather('130010')).toBe(true)
     expect(vi.getTimerCount()).toBe(0)
-    vi.useRealTimers()
   })
 })

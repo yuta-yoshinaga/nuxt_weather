@@ -81,9 +81,9 @@ export const useWeatherStore = defineStore('weather', {
     },
 
     /** 表示中の天気が古いときだけ、選択欄に触れず表示地域を再取得します。 */
-    async refreshIfStale (now = Date.now()): Promise<void> {
+    async refreshIfStale (): Promise<void> {
       if (this.loading || this.weather === null || this.weatherCity === null) { return }
-      if (!shouldRefresh({ now, fetchedAt: this.fetchedAt, lastAttemptAt: this.lastAttemptAt })) { return }
+      if (!shouldRefresh({ now: Date.now(), fetchedAt: this.fetchedAt, lastAttemptAt: this.lastAttemptAt })) { return }
       await this.fetchWeather(this.weatherCity)
     },
 
