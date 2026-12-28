@@ -21,16 +21,23 @@ export default defineNuxtConfig({
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'description', content: '都道府県と地域を選んで天気予報を確認できます。' }
+        { name: 'description', content: '都道府県と地域を選んで天気予報を確認できます。' },
+        { name: 'theme-color', content: '#ffffff', media: '(prefers-color-scheme: light)' },
+        { name: 'theme-color', content: '#14161a', media: '(prefers-color-scheme: dark)' }
       ],
       link: [
-        { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' }
-      ]
+        { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
+        { rel: 'manifest', href: '/manifest.webmanifest' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+        { rel: 'icon', type: 'image/svg+xml', href: '/icon.svg' }
+      ],
+      noscript: [{ textContent: '天気予報を見るには JavaScript を有効にしてください。', tagPosition: 'bodyClose' }]
     }
   },
 
   // CSS の設定
   css: ['bulma/css/bulma.min.css', '@/assets/sass/style.scss'],
+  spaLoadingTemplate: 'spa-loading-template.html',
 
   // APIプロキシや環境変数の設定 (必要に応じて)
   runtimeConfig: {
