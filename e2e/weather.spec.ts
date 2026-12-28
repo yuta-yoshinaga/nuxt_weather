@@ -6,6 +6,56 @@ const detailView = (page: Page) => page.locator('[data-view="detail"]')
 // 届いた天気の発表元で、その地域の取得が終わり画面に出たことを確かめる。
 const loadedWeather = (page: Page, city: string) => page.getByText(`${city}の気象台`)
 const forecastButton = (page: Page, date: string) => page.locator(`[data-forecast-date="${date}"]`)
+const returnFromHiddenTab = (page: Page, hidden: boolean) => page.evaluate((isHidden) => {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, value: isHidden ? 'hidden' : 'visible' })
+  document.dispatchEvent(new Event('visibilitychange'))
+}, hidden)
+
+test('1時間以上後に表示へ戻ると1回だけ再取得し、すぐなら再取得しない', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-28T00:00:00Z') })
+  let requests = 0
+  page.on('request', (request) => { if (request.url().includes('/api/forecast')) { requests += 1 } })
+  await page.goto('/')
+  await expect.poll(() => requests).toBe(1)
+  await returnFromHiddenTab(page, true)
+  await returnFromHiddenTab(page, false)
+  await page.waitForTimeout(200)
+  expect(requests).toBe(1)
+  await page.clock.fastForward(60 * 60 * 1000)
+  await returnFromHiddenTab(page, true)
+  await returnFromHiddenTab(page, false)
+  await expect.poll(() => requests).toBe(2)
+  await expect(page.locator('[aria-busy="false"]')).toBeVisible()
+  await returnFromHiddenTab(page, false)
+  await page.waitForTimeout(200)
+  expect(requests).toBe(2)
+})
+
+test('復帰時の再取得に失敗しても天気と詳細の日付を保つ', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-28T00:00:00Z') })
+  let requests = 0
+  let fail = false
+  await page.route('**/api/forecast*', (route) => {
+    requests += 1
+    return fail
+      ? route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '' })
+      : route.fallback()
+  })
+  await page.goto('/')
+  await expect.poll(() => requests).toBe(1)
+  await forecastButton(page, '2026-12-27').click()
+  await expect(detailView(page)).toBeVisible()
+  fail = true
+  await page.clock.fastForward(60 * 60 * 1000)
+  await returnFromHiddenTab(page, true)
+  await returnFromHiddenTab(page, false)
+  await expect.poll(() => requests).toBe(2)
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(detailView(page)).toBeVisible()
+  await expect(page).toHaveURL(/date=2026-12-27/)
+  await expect(detailView(page).locator('h1')).toContainText('東京都 東京の天気')
+  await expect(detailView(page).locator('.summary-weather')).toContainText('晴れ')
+})
 
 test('初期表示で東京の天気を取得する', async ({ page }) => {
   const apiRequests: string[] = []

@@ -31,6 +31,53 @@ describe('weather store', () => {
     expect(store.city).toBe('130010')
     expect(store.weatherCity).toBe('130010')
     expect(store.hasFetched).toBe(true)
+    expect(store.fetchedAt).not.toBeNull()
+    expect(store.lastAttemptAt).not.toBeNull()
+  })
+
+  it('refreshes stale displayed weather using weatherCity without changing the selection', async () => {
+    const store = useWeatherStore()
+    store.weather = makeWeather()
+    store.weatherCity = '130010'
+    store.city = '370000'
+    store.curCity = '370000'
+    store.curPref = '香川県'
+    store.fetchedAt = 1_000
+    store.lastAttemptAt = 1_000
+    fetchMock.mockResolvedValue(makeWeather())
+
+    await store.refreshIfStale(3_602_000)
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/forecast', expect.objectContaining({ params: { city: '130010' } }))
+    expect(store.city).toBe('130010')
+    expect(store.curCity).toBe('370000')
+    expect(store.curPref).toBe('香川県')
+  })
+
+  it('skips refresh while loading, without weather, and during the five minute failed request cooldown', async () => {
+    const store = useWeatherStore()
+    store.weather = makeWeather()
+    store.weatherCity = '130010'
+    const now = Date.now()
+    store.fetchedAt = now - 3_600_000
+    store.lastAttemptAt = now - 3_600_000
+    store.loading = true
+    await store.refreshIfStale(3_602_000)
+    expect(fetchMock).not.toHaveBeenCalled()
+    store.loading = false
+    store.weather = null
+    await store.refreshIfStale(3_602_000)
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    store.weather = makeWeather()
+    store.lastAttemptAt = now - 3_600_000
+    fetchMock.mockRejectedValue(new Error('offline'))
+    await store.refreshIfStale(now)
+    await store.refreshIfStale(now + 299_999)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(store.weather).not.toBeNull()
+    await store.refreshIfStale(now + 300_001)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
   it('sets error and keeps weather after a failed request', async () => {

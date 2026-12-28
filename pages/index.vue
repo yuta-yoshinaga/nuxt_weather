@@ -8,6 +8,9 @@
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useWeather } from '@/composables/useWeather'
 import { correctQuery, loadSavedCity, resolveInitialCity } from '@/utils/city'
+import { useAutoRefresh } from '@/composables/useAutoRefresh'
+
+useAutoRefresh()
 
 // Composable から状態を取得
 const { currentView, selectedDate, weather, weatherCity, hasFetched, selectCity } = useWeather()

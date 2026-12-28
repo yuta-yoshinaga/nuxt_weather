@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import type { WeatherData } from '@/types/weather'
 import { DEFAULT_SELECTION } from '@/utils/city'
 import { isWeatherData } from '@/utils/weatherData'
+import { shouldRefresh } from '@/utils/weatherFreshness'
 
 /** 天気取得全体の上限時間 (ミリ秒)。 */
 export const FETCH_TIMEOUT_MS = 15_000
@@ -16,6 +17,10 @@ export const useWeatherStore = defineStore('weather', {
     weather: null as WeatherData | null,
     /** 現在表示中の天気の地域 ID。まだ取得していないときは null です。 */
     weatherCity: null as string | null,
+    /** 現在表示している天気の最後の取得成功時刻。 */
+    fetchedAt: null as number | null,
+    /** 成否を問わず最後に取得を始めた時刻。 */
+    lastAttemptAt: null as number | null,
     /** 成功・失敗を問わず取得を一度試し終えると true です。 */
     hasFetched: false,
     /** 直近の取得エラー。失敗していないときは null です。 */
@@ -45,6 +50,7 @@ export const useWeatherStore = defineStore('weather', {
      * @returns 取得できたとき true。
      */
     async fetchWeather (cityCode: string): Promise<boolean> {
+      this.lastAttemptAt = Date.now()
       this.loading = true
       this.error = null
       const config = useRuntimeConfig()
@@ -62,6 +68,7 @@ export const useWeatherStore = defineStore('weather', {
         this.weather = data
         this.city = cityCode
         this.weatherCity = cityCode
+        this.fetchedAt = Date.now()
         return true
       } catch (e) {
         this.error = e instanceof Error ? e : new Error(String(e))
@@ -71,6 +78,13 @@ export const useWeatherStore = defineStore('weather', {
         this.loading = false
         this.hasFetched = true
       }
+    },
+
+    /** 表示中の天気が古いときだけ、選択欄に触れず表示地域を再取得します。 */
+    async refreshIfStale (now = Date.now()): Promise<void> {
+      if (this.loading || this.weather === null || this.weatherCity === null) { return }
+      if (!shouldRefresh({ now, fetchedAt: this.fetchedAt, lastAttemptAt: this.lastAttemptAt })) { return }
+      await this.fetchWeather(this.weatherCity)
     },
 
     /** 選択欄と取得対象地域を変更しますが、天気は取得しません。 */

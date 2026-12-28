@@ -20,7 +20,7 @@ describe('FetchStatus', () => {
     store.error = new Error('failed')
     const wrapper = mount(FetchStatus)
     expect(wrapper.find('[data-kept-weather]').exists()).toBe(false)
-    store.weather = makeWeather({ location: { area: '', prefecture: '県'.repeat(100), district: '', city: '市'.repeat(100) }, publicTimeFormatted: '' })
+    store.weather = makeWeather({ location: { area: '', prefecture: '県'.repeat(100), district: '', city: '市'.repeat(100) }, publicTime: '' })
     await wrapper.vm.$nextTick()
     expect(wrapper.get('[data-kept-weather]').text()).toContain('前に取得した')
     expect(wrapper.get('[data-kept-weather]').text()).toContain('県'.repeat(100))

@@ -3,6 +3,7 @@
     <h2 ref="heading" tabindex="-1" class="title is-4 mt-5">
       {{ weather?.location.prefecture }} {{ weather?.location.city }}の天気
     </h2>
+    <PartsCommonPublicTime />
     <div class="columns is-multiline">
       <div v-for="forecast in weather?.forecasts" :key="forecast.date" class="column is-one-third">
         <article class="box">
