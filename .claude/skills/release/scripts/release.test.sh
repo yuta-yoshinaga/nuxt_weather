@@ -25,8 +25,43 @@ setup() {
   printf 'export default {}\n' >"$dir/playwright.site.config.ts"
   printf '{"name":"fixture"}\n' >"$dir/package.json"
   printf '{}\n' >"$dir/package-lock.json"
+  cat >"$dir/render.yaml" <<'YAML'
+services:
+  - type: web
+    name: nuxt-weather-static-dev
+    runtime: static
+    repo: https://github.com/example/fixture
+    branch: develop
+    autoDeployTrigger: commit
+    buildFilter:
+      paths:
+        - package.json # コメント
+        - "assets/**"
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+    buildCommand: build
+    staticPublishPath: .output/public
+  - type: web
+    name: nuxt-weather-static
+    runtime: static
+    repo: https://github.com/example/fixture
+    branch: master
+    autoDeployTrigger: commit
+    buildFilter:
+      paths:
+        - package.json
+        - assets/**
+    buildCommand: build
+    staticPublishPath: .output/public
+YAML
+  if [[ $CASE == m-no-filter ]]; then sed -i '/buildFilter:/,+3d' "$dir/render.yaml"; fi
+  if [[ $CASE == m-different ]]; then sed -i '0,/assets\/\*\*/! s/assets\/\*\*/components\/\*\*/' "$dir/render.yaml"; fi
+  if [[ $CASE == m-ignored ]]; then sed -i '/paths:/a\      ignoredPaths: []' "$dir/render.yaml"; fi
   git -C "$dir" add .
   git -C "$dir" commit -qm 'chore: fixture'
+  BASE=$(git -C "$dir" rev-parse HEAD)
   git -C "$dir" branch -M master
   git -C "$dir" push -q -u origin master
   git -C "$dir" checkout -qb develop
@@ -36,10 +71,15 @@ setup() {
     elif [[ $CASE == s-major ]]; then git -C "$dir" commit -q -am 'feat: sample' -m 'BREAKING CHANGE: test major bump';
     else git -C "$dir" commit -qam 'feat: sample'; fi
   fi
+  case $CASE in
+    m-doc-change) echo docs >"$dir/README.md"; git -C "$dir" add README.md; git -C "$dir" commit -qm 'docs: update';;
+    m-nested-site) mkdir -p "$dir/assets/a"; echo x >"$dir/assets/a/b.scss"; git -C "$dir" add assets; git -C "$dir" commit -qm 'style: update';;
+    m-single-site) echo '{"name":"fixture","private":true}' >"$dir/package.json"; git -C "$dir" add package.json; git -C "$dir" commit -qm 'chore: update package';;
+  esac
   git -C "$dir" push -q -u origin develop
   git -C "$dir" fetch -q origin
   HEAD=$(git -C "$dir" rev-parse origin/develop)
-  export CASE HEAD TEST_TARGET="$(git -C "$dir" rev-parse origin/master)" TEST_ORIGIN="$TMP/origin-$CASE.git" TEST_DIR="$dir" TEST_LOG="$TMP/log-$CASE"
+  export CASE HEAD TEST_TARGET="$(git -C "$dir" rev-parse origin/master)" TEST_SITE_SHA="$BASE" TEST_ORIGIN="$TMP/origin-$CASE.git" TEST_DIR="$dir" TEST_LOG="$TMP/log-$CASE"
   : >"$TEST_LOG"
   mkdir -p "$TMP/bin-$CASE"
   cat >"$TMP/bin-$CASE/gh" <<'GH'
@@ -75,8 +115,8 @@ GH
 #!/usr/bin/env bash
 echo "curl $*" >>"$TEST_LOG"
 case $CASE in
-  m-site-timeout) echo '{"id":"0000000000000000000000000000000000000000"}';;
-  v-site-timeout) echo '{"id":"0000000000000000000000000000000000000000"}';;
+  m-site-timeout|v-site-timeout) echo '{"id":"0000000000000000000000000000000000000000"}';;
+  m-doc-change|m-non-ancestor|m-nested-site|m-single-site|v-doc-change|v-nested-site) echo "{\"id\":\"$TEST_SITE_SHA\"}";;
   *) if [[ $* == *dev* ]]; then echo "{\"id\":\"$HEAD\"}"; else echo "{\"id\":\"${TEST_TARGET:-$HEAD}\"}"; fi;;
 esac
 CURL
@@ -95,11 +135,23 @@ run_case() {
   shift 5
   setup "$name"
   if [[ $command == verify ]]; then git -C "$TEST_DIR" checkout -q master; fi
+  if [[ $name == v-doc-change || $name == v-nested-site ]]; then
+    if [[ $name == v-doc-change ]]; then echo docs >"$TEST_DIR/README.md"; git -C "$TEST_DIR" add README.md; git -C "$TEST_DIR" commit -qm 'docs: update';
+    else mkdir -p "$TEST_DIR/assets/a"; echo x >"$TEST_DIR/assets/a/b.scss"; git -C "$TEST_DIR" add assets; git -C "$TEST_DIR" commit -qm 'style: update'; fi
+    git -C "$TEST_DIR" push -q origin master
+    TEST_TARGET=$(git -C "$TEST_DIR" rev-parse HEAD); export TEST_TARGET
+  fi
+  if [[ $name == m-non-ancestor ]]; then
+    tree=$(git -C "$TEST_DIR" rev-parse "$TEST_TARGET^{tree}")
+    TEST_SITE_SHA=$(printf 'unrelated\n' | git -C "$TEST_DIR" commit-tree "$tree")
+    export TEST_SITE_SHA
+  fi
   for arg in "$@"; do case $arg in tag|oldtag) git -C "$TEST_DIR" tag -a v1.2.3 -m tag "$TEST_TARGET"; git -C "$TEST_DIR" push -q origin v1.2.3;; wrongtag) git -C "$TEST_DIR" tag -a v1.2.3 -m tag "$HEAD"; git -C "$TEST_DIR" push -q origin v1.2.3;; uncommitted) echo dirty >>"$TEST_DIR/e2e-site/spec.ts";; esac; done
   local output actual merged=no
   local timeout=0
   [[ $name == m-pending-pass || $name == m-unreadable-pass ]] && timeout=5
   output=$(RELEASE_POLL_SECONDS=0 RELEASE_TIMEOUT_SECONDS=$timeout bash "$SCRIPT" "$command" 2>&1); actual=$?
+  OUTPUT=$output
   [[ -f "$TEST_LOG.merged" ]] && merged=yes
   if [[ $actual != "$expected" ]]; then echo "$output" >&2; fi
   check "$name" "$expected" "$actual" "$merged" "$want_merged"
@@ -124,10 +176,18 @@ logged() { if grep -qF -- "$2" "$TEST_LOG"; then check "$1" 0 0 no no; else cat 
 run_case m-success merge 0 yes '次: verify'
 logged 'merge の引数' "pr merge 7 --merge --match-head-commit $HEAD"
 logged 'merge は開発サイトを検査する' 'npm run e2e:site SITE_URL=https://nuxt-weather-static-dev.onrender.com'
+if grep -qF 'サイトの変更がない' <<<"$OUTPUT"; then check '同じコミットなら知らせない' 0 1 no no; else check '同じコミットなら知らせない' 0 0 no no; fi
 logged 'CDN を避けて読む' '/_nuxt/builds/latest.json?t='
 run_case m-no-pr merge 1 no 'PR は 0 件です'
 run_case m-stale-head merge 1 no 'origin/develop'
 run_case m-site-timeout merge 1 no '開発サイトのコミット idを待ちましたが'
+run_case m-non-ancestor merge 1 no '開発サイトのコミット idを待ちましたが'
+run_case m-doc-change merge 0 yes 'サイトの変更がないので'
+run_case m-nested-site merge 1 no '開発サイトのコミット idを待ちましたが'
+run_case m-single-site merge 1 no '開発サイトのコミット idを待ちましたが'
+run_case m-no-filter merge 1 no 'buildFilter が 2 つ必要です'
+run_case m-different merge 1 no '一覧が違います'
+run_case m-ignored merge 1 no 'ignoredPaths があります'
 run_case m-pending merge 1 no '全部の checkを待ちましたが'
 run_case m-optional-pending merge 1 no '全部の checkを待ちましたが'
 run_case m-fail merge 1 no '失敗またはキャンセルされた check'
@@ -145,6 +205,8 @@ run_case v-no-tag verify 1 no 'vX.Y.Z タグを待ちましたが'
 run_case v-wrong-tag verify 1 no 'vX.Y.Z タグを待ちましたが' wrongtag
 run_case v-draft verify 1 no 'GitHub Releaseを待ちましたが' tag
 run_case v-site-timeout verify 1 no '本番サイトのコミット idを待ちましたが' tag
+run_case v-doc-change verify 0 no 'サイトの変更がないので' tag
+run_case v-nested-site verify 1 no '本番サイトのコミット idを待ちましたが' tag
 run_case v-e2e-fail verify 1 no '本番サイトの e2e:site が失敗しました' tag
 run_case s-pr status 0 no '次: merge'
 run_case s-feat status 0 no '次: PR 作成'
@@ -152,5 +214,13 @@ run_case s-fix status 0 no '次: PR 作成'
 run_case s-version status 0 no '次: PR 作成' oldtag
 run_case s-major status 0 no '次: PR 作成' oldtag
 run_case s-none status 0 no '次: verify'
+
+actual_paths=$(awk '/^    buildFilter:/{in_filter=1; next} in_filter && /^      paths:/{in_paths=1; next} in_paths && /^        - /{sub(/^        - /, ""); print; next} in_paths && /^      [^ ]/{in_paths=0} in_filter && /^    [^ ]/{in_filter=0}' "$ROOT/render.yaml")
+half=$(( $(grep -c . <<<"$actual_paths") / 2 ))
+if (( half > 0 )) && [[ $(head -n "$half" <<<"$actual_paths") == "$(tail -n "+$((half + 1))" <<<"$actual_paths")" ]]; then check '本物の buildFilter 一覧' 0 0 no no; else check '本物の buildFilter 一覧' 0 1 no no; fi
+while IFS= read -r path; do
+  [[ -n $path ]] || continue
+  if git -C "$ROOT" ls-files -z ":(glob)$path" | grep -q .; then :; else check "buildFilter の実在パス $path" 0 1 no no; fi
+done <<<"$actual_paths"
 echo "$ok ok, $fail FAIL"
 (( fail == 0 ))
