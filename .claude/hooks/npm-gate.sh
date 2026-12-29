@@ -6,23 +6,23 @@ set -uo pipefail
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 payload=$(cat)
 cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // ""')
-scope=$(printf '%s' "$cmd" | python3 "$SCRIPT_DIR/lib/commit-scope.py")
+scope=$(printf '%s' "$cmd" | python3 -I "$SCRIPT_DIR/lib/commit-scope.py")
 if [ "$scope" = none ]; then
   echo '{}'
   exit 0
 fi
 
-ROOT=$(printf '%s' "$cmd" | python3 "$SCRIPT_DIR/lib/commit-scope.py" root "$PWD" 2>/dev/null) || ROOT=$PWD
-ROOT=$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null) || {
+ROOT=$(printf '%s' "$cmd" | python3 -I "$SCRIPT_DIR/lib/commit-scope.py" root "$PWD" 2>/dev/null) || ROOT=$PWD
+ROOT=$(git -c core.fsmonitor=false -C "$ROOT" rev-parse --show-toplevel 2>/dev/null) || {
   echo '{}'
   exit 0
 }
 PROJECT=${CLAUDE_PROJECT_DIR:-$PWD}
-PROJECT_COMMON=$(git -C "$PROJECT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || {
+PROJECT_COMMON=$(git -c core.fsmonitor=false -C "$PROJECT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || {
   echo '{}'
   exit 0
 }
-TARGET_COMMON=$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || {
+TARGET_COMMON=$(git -c core.fsmonitor=false -C "$ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || {
   echo '{}'
   exit 0
 }
@@ -32,9 +32,28 @@ if [ "$TARGET_COMMON" != "$PROJECT_COMMON" ]; then
 fi
 
 cd "$ROOT" || { echo '{}'; exit 0; }
+# This runs before the command is approved, so do not start the fsmonitor program.
+git() { command git -c core.fsmonitor=false -c core.quotePath=false "$@"; }
 files=$(git diff --cached --name-only)
 if [ "$scope" = worktree ]; then
   files+=$'\n'"$(git diff --name-only HEAD 2>/dev/null || true)"$'\n'"$(git ls-files -o --exclude-standard)"
+  # commit-sanity checks what is staged now. This command may stage more first,
+  # so look for conflict markers in the other changes too.
+  conflicts=$(
+    {
+      git diff --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ -U0 HEAD 2>/dev/null | awk '
+        /^\+\+\+ b\// { file = substr($0, 7); next }
+        /^\+(<<<<<<<|>>>>>>>)[ \t]/ { print file }
+      '
+      git ls-files -oz --exclude-standard | while IFS= read -r -d '' file; do
+        [ -f "$file" ] && grep -qE '^(<<<<<<<|>>>>>>>)[[:blank:]]' -- "$file" && printf '%s\n' "$file"
+      done
+    } | awk '!seen[$0]++'
+  )
+  if [ -n "$conflicts" ]; then
+    jq -nc --arg files "$conflicts" '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:("Blocked: files this commit may include contain merge conflict markers. Resolve them in:\n"+$files)}}'
+    exit 0
+  fi
 fi
 if ! printf '%s\n' "$files" | awk 'NF && ($0 ~ /\.(ts|js|mjs|cjs|vue|scss)$/ || $0 ~ /(^|\/)(package\.json|package-lock\.json|tsconfig\.json)$/) { found=1 } END { exit !found }'; then
   echo '{}'
