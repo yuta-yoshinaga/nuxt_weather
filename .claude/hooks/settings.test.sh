@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
-python3 - <<'PY'
+python3 -I - <<'PY'
 import json,os,re,subprocess,sys
 p='.claude/settings.json'; d=json.load(open(p)); refs=[]; hooks=d['hooks']
 for ev,groups in hooks.items():
