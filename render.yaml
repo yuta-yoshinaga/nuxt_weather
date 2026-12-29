@@ -7,6 +7,24 @@ services:
     repo: https://github.com/yuta-yoshinaga/nuxt_weather
     branch: develop
     autoDeployTrigger: commit
+    buildFilter:
+      paths:
+        - package.json
+        - package-lock.json
+        - .node-version
+        - .nuxtrc
+        - nuxt.config.ts
+        - tsconfig.json
+        - spa-loading-template.html
+        - assets/**
+        - components/**
+        - composables/**
+        - layouts/**
+        - pages/**
+        - public/**
+        - stores/**
+        - types/**
+        - utils/**
     buildCommand: npm ci --include=dev && npx nuxt generate
     staticPublishPath: .output/public
     headers:
@@ -34,6 +52,24 @@ services:
     repo: https://github.com/yuta-yoshinaga/nuxt_weather
     branch: master
     autoDeployTrigger: commit
+    buildFilter:
+      paths:
+        - package.json
+        - package-lock.json
+        - .node-version
+        - .nuxtrc
+        - nuxt.config.ts
+        - tsconfig.json
+        - spa-loading-template.html
+        - assets/**
+        - components/**
+        - composables/**
+        - layouts/**
+        - pages/**
+        - public/**
+        - stores/**
+        - types/**
+        - utils/**
     buildCommand: npm ci --include=dev && npx nuxt generate
     staticPublishPath: .output/public
     headers:
