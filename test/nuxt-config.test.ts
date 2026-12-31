@@ -18,14 +18,31 @@ describe('nuxt.config の buildId', () => {
     vi.unstubAllGlobals()
   })
 
-  it('Render が渡すコミットを使う', async () => {
-    vi.stubEnv('RENDER_GIT_COMMIT', '4573a5ef03da1e8f6e0a088a062fa2356671a660')
-    expect(await loadBuildId()).toBe('4573a5ef03da1e8f6e0a088a062fa2356671a660')
-  })
+  const cloudflare = 'a573a5ef03da1e8f6e0a088a062fa2356671a660'
+  const render = '4573a5ef03da1e8f6e0a088a062fa2356671a660'
 
-  it.each([undefined, ''])('コミットが %j なら Nuxt の既定に任せる', async (value) => {
-    vi.stubEnv('RENDER_GIT_COMMIT', value)
-    expect(await loadBuildId()).toBeUndefined()
+  it.each([
+    { name: 'Cloudflare だけ', workers: cloudflare, renderCommit: undefined, expected: cloudflare },
+    { name: 'Render だけ', workers: undefined, renderCommit: render, expected: render },
+    { name: 'Cloudflare が空文字', workers: '', renderCommit: render, expected: render },
+    { name: '両方あれば Cloudflare', workers: cloudflare, renderCommit: render, expected: cloudflare },
+    { name: 'どちらも無ければ Nuxt の既定', workers: undefined, renderCommit: undefined, expected: undefined },
+    { name: 'どちらも空文字なら Nuxt の既定', workers: '', renderCommit: '', expected: undefined }
+  ])('$name', async ({ workers, renderCommit, expected }) => {
+    vi.stubEnv('WORKERS_CI_COMMIT_SHA', workers)
+    vi.stubEnv('RENDER_GIT_COMMIT', renderCommit)
+    expect(await loadBuildId()).toBe(expected)
+  })
+})
+
+describe('nuxt.config の nitro', () => {
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  it('Cloudflare のビルド環境でも静的出力に固定する', async () => {
+    vi.resetModules()
+    vi.stubGlobal('defineNuxtConfig', (config: unknown) => config)
+    const { default: config } = await import('../nuxt.config')
+    expect((config as { nitro?: { preset?: string } }).nitro?.preset).toBe('static')
   })
 })
 

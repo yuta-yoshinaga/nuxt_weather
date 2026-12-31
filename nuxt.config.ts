@@ -1,6 +1,6 @@
 export default defineNuxtConfig({
   // 公開中のサイトがどのコミットのものか、/_nuxt/builds/latest.json で確かめられるようにする
-  buildId: process.env.RENDER_GIT_COMMIT || undefined,
+  buildId: process.env.WORKERS_CI_COMMIT_SHA || process.env.RENDER_GIT_COMMIT || undefined,
 
   // モジュールの設定
   modules: [
@@ -46,6 +46,10 @@ export default defineNuxtConfig({
       jmaBaseUrl: 'https://www.jma.go.jp'
     }
   },
+
+  // Cloudflare のビルド環境では Nitro が専用の出力に切り替わり、_headers に規則を足して
+  // latest.json まで長期 cache にするため、静的出力に固定する
+  nitro: { preset: 'static' },
 
   // Bulma の中の非推奨警告だけを止める。自分の Sass の警告は残る。
   vite: { css: { preprocessorOptions: { scss: { quietDeps: true } } } }

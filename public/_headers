@@ -1,0 +1,12 @@
+# Render と同じく、hash 付きの JS/CSS は変わらないので長期 cache。latest.json は対象にしない。
+# geolocation は「現在地から選ぶ」が使うので自分のサイトに許可する。
+# Render では自動付与される X-Content-Type-Options を Cloudflare では明示する。
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(self), camera=(), microphone=()
+/_nuxt/*.js
+  Cache-Control: public, max-age=31536000, immutable
+/_nuxt/*.css
+  Cache-Control: public, max-age=31536000, immutable

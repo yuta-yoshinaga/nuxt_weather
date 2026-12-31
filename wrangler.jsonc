@@ -1,0 +1,9 @@
+// Cloudflare Workers Static Assets の配信設定。name は公開 URL になり、変えると利用者の登録地域 (localStorage) が見えなくなる。
+{
+  "name": "nuxt-weather",
+  "compatibility_date": "2026-07-01",
+  "assets": {
+    "directory": "./.output/public",
+    "not_found_handling": "404-page"
+  }
+}
