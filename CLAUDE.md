@@ -12,7 +12,7 @@
 - `SITE_URL=<URL> npm run e2e:site` は公開中のサイトか手元のビルドを本物の API で確かめる。CI では動かさない。画面の構造や文言 (見出し、ボタン名) を変える PR では、出す前に手元のビルド (`npm run build` の後に `PORT=4391 node scripts/serve-static.mjs`) に対して実行する。
 - 本番は Render の Static Site (`npx nuxt generate` の `.output/public`)。
 - 本番サイトの設定と保護用ヘッダーは `render.yaml` (Render の Blueprint `nuxt-weather`、`develop` を読む) に書く。自動同期は切ってあり、変更は Render で手動同期して反映する。管理画面での変更は、ファイルと食い違うと次の同期で上書きされる。ヘッダーはファイルから消してもサイトには残るので、管理画面でも消す。
-- Cloudflare Workers への移行を準備中 (`wrangler.jsonc`)。Render を止めるまで、配信ヘッダーの変更は `render.yaml` と `public/_headers` の両方に書く。
+- Cloudflare Workers へ移行中で、Render と並行稼働している。設定は `wrangler.jsonc`。Cloudflare の Workers Builds が `master` への push でビルドして公開する (枝とコマンドは Cloudflare の管理画面で設定)。Worker の `name` は URL になり、変えると利用者の登録地域が消えるので変えない。Render を止めるまで、配信ヘッダーの変更は `render.yaml` と `public/_headers` の両方に書く。
 - サイトに関係するファイルの変更だけがデプロイされる。一覧は `render.yaml` の `buildFilter` にある。ビルドに使うファイルを追加するとき (Nuxt が自動で読む `plugins/`、`middleware/`、`modules/`、`app.vue` などを新しく作るときも) は、`buildFilter` の一覧に追加する。追加を忘れるとエラーも出ずにデプロイされない。反映には手動同期が要る。
 
 ## 構成

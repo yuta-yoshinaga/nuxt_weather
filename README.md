@@ -47,6 +47,7 @@ npm run dev
 
 ### Deploy
 - 静的配信の本番: https://nuxt-weather-static.onrender.com/ (`master`)
+- 移行先として並行稼働中 (Cloudflare Workers): https://nuxt-weather.yuta-yoshinaga.workers.dev/ (`master`)
 - API ドキュメント: https://yuta-yoshinaga.github.io/nuxt_weather/ (`develop`)
 
 ## Contribution
