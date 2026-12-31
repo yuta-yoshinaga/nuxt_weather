@@ -25,29 +25,6 @@ setup() {
   printf 'export default {}\n' >"$dir/playwright.site.config.ts"
   printf '{"name":"fixture"}\n' >"$dir/package.json"
   printf '{}\n' >"$dir/package-lock.json"
-  cat >"$dir/render.yaml" <<'YAML'
-services:
-  - type: web
-    name: nuxt-weather-static
-    runtime: static
-    repo: https://github.com/example/fixture
-    branch: master
-    autoDeployTrigger: commit
-    buildFilter:
-      paths:
-        - package.json # コメント
-        - "assets/**"
-    headers:
-      - path: /*
-        name: X-Frame-Options
-        value: DENY
-    buildCommand: build
-    staticPublishPath: .output/public
-YAML
-  if [[ $CASE == m-no-filter ]]; then sed -i '/buildFilter:/,+3d' "$dir/render.yaml"; fi
-  if [[ $CASE == m-two-services ]]; then sed -n '/^  - type: web/,$p' "$dir/render.yaml" >"$TMP/service"; cat "$TMP/service" >>"$dir/render.yaml"; fi
-  if [[ $CASE == m-no-service ]]; then sed -i '/^  - type: web/,$d' "$dir/render.yaml"; fi
-  if [[ $CASE == m-ignored ]]; then sed -i '/paths:/a\      ignoredPaths: []' "$dir/render.yaml"; fi
   git -C "$dir" add .
   git -C "$dir" commit -qm 'chore: fixture'
   BASE=$(git -C "$dir" rev-parse HEAD)
@@ -100,7 +77,7 @@ GH
 echo "curl $*" >>"$TEST_LOG"
 case $CASE in
   m-wrong-id|v-site-timeout) echo '{"id":"0000000000000000000000000000000000000000"}';;
-  v-doc-change|v-non-ancestor|v-nested-site|v-single-site) echo "{\"id\":\"$TEST_SITE_SHA\"}";;
+  v-doc-change) echo "{\"id\":\"$TEST_SITE_SHA\"}";;
   *) if [[ $* == *127.0.0.1* ]]; then echo "{\"id\":\"$HEAD\"}"; else echo "{\"id\":\"${TEST_TARGET:-$HEAD}\"}"; fi;;
 esac
 CURL
@@ -118,7 +95,7 @@ exit 0
 NPM
   cat >"$TMP/bin-$CASE/npx" <<'NPX'
 #!/usr/bin/env bash
-echo "npx $* RENDER_GIT_COMMIT=${RENDER_GIT_COMMIT:-}" >>"$TEST_LOG"
+echo "npx $* WORKERS_CI=${WORKERS_CI:-} WORKERS_CI_COMMIT_SHA=${WORKERS_CI_COMMIT_SHA:-}" >>"$TEST_LOG"
 echo "$PWD npx" >>"$TEST_LOG.cwd"
 [[ $CASE != m-generate-fail ]]
 NPX
@@ -140,21 +117,12 @@ run_case() {
   shift 5
   setup "$name"
   if [[ $command == verify ]]; then git -C "$TEST_DIR" checkout -q master; fi
-  case $name in v-doc-change|v-nested-site|v-single-site)
-    case $name in
-      v-doc-change) echo docs >"$TEST_DIR/README.md";;
-      v-nested-site) mkdir -p "$TEST_DIR/assets/a"; echo x >"$TEST_DIR/assets/a/b.scss";;
-      v-single-site) echo '{"name":"fixture","private":true}' >"$TEST_DIR/package.json";;
-    esac
+  if [[ $name == v-doc-change ]]; then
+    echo docs >"$TEST_DIR/README.md"
     git -C "$TEST_DIR" add .
     git -C "$TEST_DIR" commit -qm 'chore: update'
     git -C "$TEST_DIR" push -q origin master
-    TEST_TARGET=$(git -C "$TEST_DIR" rev-parse HEAD); export TEST_TARGET;;
-  esac
-  if [[ $name == v-non-ancestor ]]; then
-    tree=$(git -C "$TEST_DIR" rev-parse "$TEST_TARGET^{tree}")
-    TEST_SITE_SHA=$(printf 'unrelated\n' | git -C "$TEST_DIR" commit-tree "$tree")
-    export TEST_SITE_SHA
+    TEST_TARGET=$(git -C "$TEST_DIR" rev-parse HEAD); export TEST_TARGET
   fi
   for arg in "$@"; do case $arg in tag|oldtag) git -C "$TEST_DIR" tag -a v1.2.3 -m tag "$TEST_TARGET"; git -C "$TEST_DIR" push -q origin v1.2.3;; wrongtag) git -C "$TEST_DIR" tag -a v1.2.3 -m tag "$HEAD"; git -C "$TEST_DIR" push -q origin v1.2.3;; uncommitted) echo dirty >>"$TEST_DIR/e2e-site/spec.ts"; echo x >"$TEST_DIR/untracked.txt";; esac; done
   local output actual merged=no tmpdir=$TMP/tmp-$name
@@ -196,7 +164,7 @@ logged() { if grep -qF -- "$2" "$TEST_LOG"; then check "$1" 0 0 no no; else cat 
 run_case m-success merge 0 yes '次: verify'
 logged 'merge の引数' "pr merge 7 --merge --match-head-commit $HEAD"
 logged '依存を入れる' 'npm ci --include=dev'
-logged 'head の id でビルドする' "npx nuxt generate RENDER_GIT_COMMIT=$HEAD"
+logged 'head の id でビルドする' "npx nuxt generate WORKERS_CI=1 WORKERS_CI_COMMIT_SHA=$HEAD"
 logged '指定のポートで配信する' 'node scripts/serve-static.mjs PORT=4999'
 logged 'merge は手元の配信を検査する' 'npm run e2e:site SITE_URL=http://127.0.0.1:4999'
 logged 'CDN を避けて読む' '/_nuxt/builds/latest.json?t='
@@ -208,10 +176,6 @@ run_case m-server-dies merge 1 no '静的サーバーが起動直後に終了し
 run_case m-wrong-id merge 1 no 'コミット id が一致しません'
 run_case m-advance merge 1 no '試験後に origin/develop が進みました'
 run_case m-term merge 143 no 'Preparing worktree'
-run_case m-no-filter merge 1 no 'buildFilter が 1 つ必要です'
-run_case m-no-service merge 1 no 'buildFilter が 1 つ必要です'
-run_case m-two-services merge 1 no 'buildFilter が 1 つ必要です'
-run_case m-ignored merge 1 no 'ignoredPaths があります'
 run_case m-pending merge 1 no '全部の checkを待ちましたが'
 run_case m-optional-pending merge 1 no '全部の checkを待ちましたが'
 run_case m-fail merge 1 no '失敗またはキャンセルされた check'
@@ -224,18 +188,15 @@ run_case m-dirty merge 0 yes '次: verify' uncommitted
 run_case m-pending-pass merge 0 yes '次: verify'
 run_case m-unreadable-pass merge 0 yes '次: verify'
 run_case v-success verify 0 no 'リリース完了: v1.2.3' tag
-logged 'verify は本番を検査する' 'npm run e2e:site SITE_URL=https://nuxt-weather-static.onrender.com'
-logged 'verify も CDN を避けて読む' 'https://nuxt-weather-static.onrender.com/_nuxt/builds/latest.json?t='
-if grep -qF 'サイトの変更がない' <<<"$OUTPUT"; then check '同じコミットなら知らせない' 0 1 no no; else check '同じコミットなら知らせない' 0 0 no no; fi
+logged 'verify は本番を検査する' 'npm run e2e:site SITE_URL=https://nuxt-weather.yuta-yoshinaga.workers.dev'
+logged 'verify も CDN を避けて読む' 'https://nuxt-weather.yuta-yoshinaga.workers.dev/_nuxt/builds/latest.json?t='
 run_case v-dirty verify 1 no '検査ファイルが origin/master' tag uncommitted
-run_case v-non-ancestor verify 1 no '本番サイトのコミット idを待ちましたが' tag
-run_case v-single-site verify 1 no '本番サイトのコミット idを待ちましたが' tag
 run_case v-no-tag verify 1 no 'vX.Y.Z タグを待ちましたが'
 run_case v-wrong-tag verify 1 no 'vX.Y.Z タグを待ちましたが' wrongtag
 run_case v-draft verify 1 no 'GitHub Releaseを待ちましたが' tag
 run_case v-site-timeout verify 1 no '本番サイトのコミット idを待ちましたが' tag
-run_case v-doc-change verify 0 no 'サイトの変更がないので' tag
-run_case v-nested-site verify 1 no '本番サイトのコミット idを待ちましたが' tag
+# Cloudflare は文書だけの変更でもビルドするので、前のコミットのままなら通さない
+run_case v-doc-change verify 1 no '本番サイトのコミット idを待ちましたが' tag
 run_case v-e2e-fail verify 1 no '本番サイトの e2e:site が失敗しました' tag
 run_case s-pr status 0 no '次: merge'
 run_case s-feat status 0 no '次: PR 作成'
@@ -244,6 +205,7 @@ run_case s-version status 0 no '次: PR 作成' oldtag
 run_case s-major status 0 no '次: PR 作成' oldtag
 run_case s-none status 0 no '次: verify'
 
+# Render を止めるまで、render.yaml の buildFilter が実在するファイルを指すことも確かめる
 actual_paths=$(awk '/^    buildFilter:/{in_filter=1; next} in_filter && /^      paths:/{in_paths=1; next} in_paths && /^        - /{sub(/^        - /, ""); print; next} in_paths && /^      [^ ]/{in_paths=0} in_filter && /^    [^ ]/{in_filter=0}' "$ROOT/render.yaml")
 [[ -n $actual_paths && $(grep -c '^    buildFilter:' "$ROOT/render.yaml") == 1 ]]; check '本物の buildFilter 一覧' 0 $? no no
 while IFS= read -r path; do

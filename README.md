@@ -46,8 +46,8 @@ npm run dev
 `npm run build` で `.output/public` に静的ファイルが生成されます。`npm run e2e` でブラウザ試験を実行できます。
 
 ### Deploy
-- 静的配信の本番: https://nuxt-weather-static.onrender.com/ (`master`)
-- 移行先として並行稼働中 (Cloudflare Workers): https://nuxt-weather.yuta-yoshinaga.workers.dev/ (`master`)
+- 静的配信の本番: https://nuxt-weather.yuta-yoshinaga.workers.dev/ (`master`、Cloudflare Workers)
+- 旧サイト (停止予定): https://nuxt-weather-static.onrender.com/ (`master`)
 - API ドキュメント: https://yuta-yoshinaga.github.io/nuxt_weather/ (`develop`)
 
 ## Contribution
