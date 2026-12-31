@@ -205,12 +205,5 @@ run_case s-version status 0 no '次: PR 作成' oldtag
 run_case s-major status 0 no '次: PR 作成' oldtag
 run_case s-none status 0 no '次: verify'
 
-# Render を止めるまで、render.yaml の buildFilter が実在するファイルを指すことも確かめる
-actual_paths=$(awk '/^    buildFilter:/{in_filter=1; next} in_filter && /^      paths:/{in_paths=1; next} in_paths && /^        - /{sub(/^        - /, ""); print; next} in_paths && /^      [^ ]/{in_paths=0} in_filter && /^    [^ ]/{in_filter=0}' "$ROOT/render.yaml")
-[[ -n $actual_paths && $(grep -c '^    buildFilter:' "$ROOT/render.yaml") == 1 ]]; check '本物の buildFilter 一覧' 0 $? no no
-while IFS= read -r path; do
-  [[ -n $path ]] || continue
-  if git -C "$ROOT" ls-files -z ":(glob)$path" | grep -q .; then :; else check "buildFilter の実在パス $path" 0 1 no no; fi
-done <<<"$actual_paths"
 echo "$ok ok, $fail FAIL"
 (( fail == 0 ))

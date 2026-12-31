@@ -24,7 +24,7 @@ disable-model-invocation: true
 
 `develop` のドキュメント公開 (`Docs`) が失敗しても `merge` は止まります。`gh run rerun <実行の番号> --failed` でやり直し、通ってから `merge` を実行します。
 
-本番は Cloudflare Workers です。ビルドの失敗は GitHub の `master` のコミットに付く check「Workers Builds: nuxt-weather」で分かり、ログは Cloudflare の管理画面で見ます。ヘッダーを変えるときは `public/_headers` (Render を止めるまで `render.yaml` も) を直し、公開後に `curl -I` で確かめます。Render の並行稼働中のサイトは `verify` では確かめません。
+本番は Cloudflare Workers です。ビルドの失敗は GitHub の `master` のコミットに付く check「Workers Builds: nuxt-weather」で分かり、ログは Cloudflare の管理画面で見ます。ヘッダーを変えるときは `public/_headers` を直し、公開後に `curl -I` で確かめます。
 
 文書だけの変更でも Cloudflare はビルドするので、`verify` は対象コミットの公開を必ず待ちます。
 
