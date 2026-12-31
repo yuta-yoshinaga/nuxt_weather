@@ -17,6 +17,7 @@ npm-debug.log
 dist
 
 .output
+.wrangler
 
 # Claude Code local settings and worktrees
 .claude/settings.local.json

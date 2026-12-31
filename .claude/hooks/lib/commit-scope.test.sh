@@ -6,7 +6,7 @@ fail=0
 n=0
 run() {
   local want=$1 label=$2 src=$3 got
-  got=$(printf '%s' "$src" | python3 "$P")
+  got=$(printf '%s' "$src" | python3 -I "$P")
   n=$((n + 1))
   if [ "$got" = "$want" ]; then
     echo "  ok $label ($got)"
@@ -15,18 +15,6 @@ run() {
     fail=1
   fi
 }
-bulk_run() {
-  local want=$1 label=$2 src=$3 got
-  got=$(printf '%s' "$src" | python3 "$P" bulk)
-  n=$((n + 1))
-  if [ "$got" = "$want" ]; then
-    echo "  ok $label ($got)"
-  else
-    echo "  FAIL $label expected=$want got=$got"
-    fail=1
-  fi
-}
-
 echo commit-scope
 run none status 'git status'
 run none quoted 'echo "git commit"'
@@ -79,38 +67,22 @@ nested=$(printf '%b' 'git commit -m "$(cat <<'\''EOF'\''\nmessage\nEOF\n)"')
 run index sub_heredoc "$nested"
 run worktree malformed 'git commit "broken'
 
-bulk_run bulk add_A 'git add -A'
-bulk_run bulk add_all 'git add --all'
-bulk_run bulk combined_add 'git add -Av'
-bulk_run bulk add_dot 'git add .'
-bulk_run bulk add_dot_slash 'git add ./'
-bulk_run bulk add_root 'git add :/'
-bulk_run bulk update_dot 'git add -u .'
-bulk_run bulk checkout_dot 'git checkout .'
-bulk_run bulk checkout_paths 'git checkout main -- .'
-bulk_run safe add_child 'git add ./foo'
-bulk_run bulk newline_add_all $'ls\n\ngit add -A'
-bulk_run bulk comment_add_all $'ls # all\ngit add -A'
-bulk_run safe newline_add_child $'ls\n\ngit add ./foo'
-bulk_run safe update_path 'git add -u path/file'
-bulk_run safe checkout_path 'git checkout main -- file'
-
-ops=$(printf '%s' 'cd ../repo && git -C nested commit -m x' | python3 "$P" dir)
+ops=$(printf '%s' 'cd ../repo && git -C nested commit -m x' | python3 -I "$P" dir)
 if [ "$ops" = '[["cd", "../repo"], ["cd", "nested"]]' ] || [ "$ops" = '[["cd", "../repo"], ["cd", "nested"]]' ]; then
   echo '  ok directory operations preserve cd/-C order'
 else
   echo "  FAIL directory operations: $ops"
   fail=1
 fi
-ops=$(printf '%s' 'git -C ignored status && git -C nested commit -m x' | python3 "$P" dir)
+ops=$(printf '%s' 'git -C ignored status && git -C nested commit -m x' | python3 -I "$P" dir)
 [ "$ops" = '[["cd", "nested"]]' ] && echo '  ok only commit git -C affects target' || { echo "  FAIL prior git -C leaked: $ops"; fail=1; }
-ops=$(printf '%s' 'bash -c "cd nested && git commit -m x"' | python3 "$P" dir)
+ops=$(printf '%s' 'bash -c "cd nested && git commit -m x"' | python3 -I "$P" dir)
 [ "$ops" = '[["cd", "nested"]]' ] && echo '  ok directory operations recurse one shell level' || { echo "  FAIL nested directory operations: $ops"; fail=1; }
-ops=$(printf '%s' 'cd "$TARGET" && git commit -m x' | python3 "$P" dir)
+ops=$(printf '%s' 'cd "$TARGET" && git commit -m x' | python3 -I "$P" dir)
 [ "$ops" = null ] && echo '  ok dynamic directory falls back' || { echo "  FAIL dynamic directory: $ops"; fail=1; }
 root=$(mktemp -d)
 git init -q "$root/other"
-resolved=$(printf '%s' "cd '$root/other' &&"$'\n'"git commit -m x" | python3 "$P" root / 2>/dev/null)
+resolved=$(printf '%s' "cd '$root/other' &&"$'\n'"git commit -m x" | python3 -I "$P" root / 2>/dev/null)
 [ "$resolved" = "$(git -C "$root/other" rev-parse --show-toplevel)" ] && echo '  ok root resolves cd target across combined separator' || { echo "  FAIL root target: $resolved"; fail=1; }
 rm -rf "$root"
 [ "$fail" -eq 0 ] || exit 1

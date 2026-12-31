@@ -11,7 +11,9 @@
 - `npm run e2e` は静的生成後に Playwright のブラウザ試験を実行する。初回は `npx playwright install --only-shell chromium` でブラウザを入れる。
 - `SITE_URL=<URL> npm run e2e:site` は公開中のサイトか手元のビルドを本物の API で確かめる。CI では動かさない。画面の構造や文言 (見出し、ボタン名) を変える PR では、出す前に手元のビルド (`npm run build` の後に `PORT=4391 node scripts/serve-static.mjs`) に対して実行する。
 - 本番は Render の Static Site (`npx nuxt generate` の `.output/public`)。
-- 本番と開発サイトの設定と保護用ヘッダーは `render.yaml` (Render の Blueprint `nuxt-weather`、`develop` を読む) に書く。自動同期は切ってあり、変更は Render で手動同期して反映する。管理画面での変更は、ファイルと食い違うと次の同期で上書きされる。ヘッダーはファイルから消してもサイトには残るので、管理画面でも消す。
+- 本番サイトの設定と保護用ヘッダーは `render.yaml` (Render の Blueprint `nuxt-weather`、`develop` を読む) に書く。自動同期は切ってあり、変更は Render で手動同期して反映する。管理画面での変更は、ファイルと食い違うと次の同期で上書きされる。ヘッダーはファイルから消してもサイトには残るので、管理画面でも消す。
+- Cloudflare Workers への移行を準備中 (`wrangler.jsonc`)。Render を止めるまで、配信ヘッダーの変更は `render.yaml` と `public/_headers` の両方に書く。
+- サイトに関係するファイルの変更だけがデプロイされる。一覧は `render.yaml` の `buildFilter` にある。ビルドに使うファイルを追加するとき (Nuxt が自動で読む `plugins/`、`middleware/`、`modules/`、`app.vue` などを新しく作るときも) は、`buildFilter` の一覧に追加する。追加を忘れるとエラーも出ずにデプロイされない。反映には手動同期が要る。
 
 ## 構成
 
@@ -44,8 +46,10 @@
 
 - 統合ブランチは `develop`。そこから `feature/` ブランチを作る。
 - Conventional Commits を使う。commit、push、merge はユーザーが指示した場合だけ行う。
+- 共通 hook は `go_trumpcards` の写し。直接直さず、同リポジトリで修正して `bash scripts/shared-hooks.sh sync <develop の SHA>` で取り込む。一覧は `.claude/hooks/shared-hooks.manifest`。`npm-gate`、`eslint-fix`、`lib/commit-scope.py` はこのリポジトリ独自。
+- 共通 hook は `git commit -a`、`git commit <パス>`、`git add -A <パス>` も止めるため、先に `git add <ファイル>` する。`npm-gate` は衝突マーカーも調べる。
 - `.claude/hooks/` の PreToolUse(Bash): `bulk-add-guard` (広範囲 add 拒否)、`git-restore-guard` (未コミット変更を捨てる復元拒否)、`proc-kill-guard`、`unquoted-heredoc-backtick-guard`、`worktree-branch-guard`、`commit-sanity`、`npm-gate` (commit 時に lint/typecheck/test を並列実行)。PostToolUse: `eslint-fix`。
-- hook は `jq` と `python3` を必要とする。自己試験: `for t in .claude/hooks/*.test.sh .claude/skills/*/scripts/*.test.sh; do bash "$t" || exit 1; done`。
+- hook は `jq` と `python3` を必要とする。自己試験: `for t in .claude/hooks/*.test.sh .agents/hooks/*.test.sh .claude/skills/*/scripts/*.test.sh; do bash "$t" || exit 1; done`。
 - `master` への push は `.github/workflows/release-tag.yml` が版上げとリリースを行う。
 - 本番へのリリースは `/release` (`.claude/skills/release/`) の手順で行う。
 

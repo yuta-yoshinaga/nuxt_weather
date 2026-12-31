@@ -42,11 +42,41 @@ run() {
   fi
 }
 
+conflict_run() {
+  local label=$1 command=$2 file=$3 out
+  out=$(cd "$PROJECT" && printf '{"tool_input":{"command":%s}}' "$(printf '%s' "$command" | jq -Rs .)" | CLAUDE_PROJECT_DIR="$PROJECT" bash "$HOOK")
+  n=$((n + 1))
+  if [[ "$out" == *'"permissionDecision":"deny"'* && "$out" == *"$file"* ]]; then
+    echo "  ok $label (deny: $file)"
+  else
+    echo "  FAIL $label expected deny mentioning $file :: $out"
+    fail=1
+  fi
+}
+
 echo npm-gate
 run pass irrelevant 'git status'
 printf 'notes\n' > notes.md
 git add notes.md
 run pass non_code 'git commit -m x'
+git rm -q --cached notes.md
+rm notes.md
+printf '<<<<<<< HEAD\nleft\n=======\nright\n>>>>>>> branch\n' > notes.md
+conflict_run conflict_untracked 'git add notes.md && git commit -m x' notes.md
+rm notes.md
+printf 'clean markdown\n=======\n' > clean.md
+git add clean.md
+run pass clean_markdown 'git commit -m x'
+git rm -q --cached clean.md
+rm clean.md
+printf 'const tracked = 1\n' > tracked.ts
+git add tracked.ts
+git commit -qm initial
+printf '<<<<<<< HEAD\nconflict\n' >> tracked.ts
+conflict_run conflict_unstaged 'git add tracked.ts && git commit -m x' tracked.ts
+printf 'const tracked = 1\n' > tracked.ts
+git rm -q --cached tracked.ts
+rm tracked.ts
 git read-tree --empty
 printf 'const x = 1\n' > x.ts
 git add x.ts
@@ -70,12 +100,25 @@ git -C "$PROJECT" add c-option.ts
 run pass git_c_target "git -C '$PROJECT' commit -m x" "$T"
 
 # A second disposable repository is outside this project's common Git dir.
+cat > "$T/fsmonitor" <<'FS'
+#!/usr/bin/env bash
+touch "$FS_MARKER"
+exit 0
+FS
+chmod +x "$T/fsmonitor"
+export FS_MARKER="$T/fsmonitor-ran"
 printf 'const outside = 1\n' > "$OTHER/outside.ts"
 git -C "$OTHER" add outside.ts
+git -C "$OTHER" config core.fsmonitor "$T/fsmonitor"
+: > "$FS_MARKER"
+rm "$FS_MARKER"
 : > "$CALL_LOG"
-run pass foreign_cd "cd '$OTHER' && git commit -m x"
-run pass foreign_git_c "git -C '$OTHER' commit -m x"
+run pass foreign_cd "cd '$OTHER' && git commit -am x"
+run pass foreign_git_c "git -C '$OTHER' commit -am x"
 [ ! -s "$CALL_LOG" ] || { echo 'FAIL npm ran for a different repository'; fail=1; }
+[ ! -e "$FS_MARKER" ] || { echo 'FAIL hook triggered foreign fsmonitor'; fail=1; }
+git -C "$OTHER" status >/dev/null
+[ -e "$FS_MARKER" ] || { echo 'FAIL direct git status did not trigger fsmonitor'; fail=1; }
 
 git read-tree --empty
 printf 'const missing = 1\n' > "$PROJECT/missing.ts"
