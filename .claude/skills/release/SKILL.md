@@ -24,13 +24,13 @@ disable-model-invocation: true
 
 `develop` のドキュメント公開 (`Docs`) が失敗しても `merge` は止まります。`gh run rerun <実行の番号> --failed` でやり直し、通ってから `merge` を実行します。
 
-公開前に確かめるための別のサイトはありません。Render の上でだけ起きるビルドの失敗は、公開後の `verify` まで分かりません。ヘッダーはどちらの検査でも見ないので、`render.yaml` の `headers` を変えたときは公開後に `curl -I` で確かめます。
+本番は Cloudflare Workers です。ビルドの失敗は GitHub の `master` のコミットに付く check「Workers Builds: nuxt-weather」で分かり、ログは Cloudflare の管理画面で見ます。ヘッダーを変えるときは `public/_headers` (Render を止めるまで `render.yaml` も) を直し、公開後に `curl -I` で確かめます。Render の並行稼働中のサイトは `verify` では確かめません。
 
-サイトに関係する変更が無い場合、`verify` は公開中のコミットが対象より古くても確認を通します。サイトの変更があれば対象コミットの公開を待ちます。
+文書だけの変更でも Cloudflare はビルドするので、`verify` は対象コミットの公開を必ず待ちます。
 
 ## 守ること
 
 - `develop` から `master` への PR は `release.sh merge` だけで取り込み、`gh pr merge` を直接打たない。普段の `develop` への PR には当てはまらない。
 - 検査を飛ばさず、失敗を「たぶん一時的」と決めて進めない。
 - 戻すときは原因のコミットを `develop` で revert する PR を作り、同じ手順で新しい版を出す。
-- 急ぐときは Render の管理画面で前の公開に戻せます。操作は利用者に頼みます。
+- 急ぐときは Cloudflare の管理画面 (Deployments) で前の版に戻せます。操作は利用者に頼みます。
