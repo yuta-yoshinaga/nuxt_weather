@@ -43,7 +43,7 @@
 
 - 統合ブランチは `develop`。そこから `feature/` ブランチを作る。
 - Conventional Commits を使う。commit、push、merge はユーザーが指示した場合だけ行う。
-- 共通 hook は `go_trumpcards` の写し。直接直さず、同リポジトリで修正して `bash scripts/shared-hooks.sh sync <develop の SHA>` で取り込む。一覧は `.claude/hooks/shared-hooks.manifest`。`npm-gate`、`eslint-fix`、`lib/commit-scope.py` はこのリポジトリ独自。
+- 共通 hook は `repo-standards` の写し。直接直さず、同リポジトリで修正して `bash scripts/shared-hooks.sh sync <main の SHA>` で取り込む。一覧は `.claude/hooks/shared-hooks.manifest`。`npm-gate`、`eslint-fix`、`lib/commit-scope.py` はこのリポジトリ独自。
 - 共通 hook は `git commit -a`、`git commit <パス>`、`git add -A <パス>` も止めるため、先に `git add <ファイル>` する。`npm-gate` は衝突マーカーも調べる。
 - `.claude/hooks/` の PreToolUse(Bash): `bulk-add-guard` (広範囲 add 拒否)、`git-restore-guard` (未コミット変更を捨てる復元拒否)、`proc-kill-guard`、`unquoted-heredoc-backtick-guard`、`worktree-branch-guard`、`commit-sanity`、`npm-gate` (commit 時に lint/typecheck/test を並列実行)。PostToolUse: `eslint-fix`。
 - hook は `jq` と `python3` を必要とする。自己試験: `for t in .claude/hooks/*.test.sh .agents/hooks/*.test.sh .claude/skills/*/scripts/*.test.sh; do bash "$t" || exit 1; done`。
